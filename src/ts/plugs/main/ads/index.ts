@@ -64,7 +64,7 @@ export class AdsPlug extends BasePlug<AdsConfig, AdsState> {
   }
 
   protected handleAdsStatus({ value }: REvent<CtlrMedia, "status.ads">): void {
-    this.media.container.classList.toggle("tmg-media-ads", value); //, this.media.container.classList.toggle("tmg-media-ima", value); -> protecting u from these madmen, just freeze
+    this.media.container.classList.toggle("tmg-media-ads", value); //, this.media.container.classList.toggle("tmg-media-ima", value); → protecting u from these madmen, just freeze
     const tl = this.ctlr.plug("settings.controlPanel")?.comp("timeline");
     if (tl) value ? ((this.prevReadonly = tl.config.readonly), (tl.config.readonly = true)) : (tl.config.readonly = this.prevReadonly);
   }
@@ -153,7 +153,7 @@ export class AdsPlug extends BasePlug<AdsConfig, AdsState> {
   public syncFeatures(): void {
     this.config.rolls.length && this.initSDK(); // #HEAVY: still in light
     this.media.tech.polyfill("ads", this.media.status.IMAReady && (this.state.roll || this.config.rolls.length));
-    this.media.tech.polyfill("adSkip", this.manager?.getAdSkippableState()); // false && -> rather a broken skip than non-resumable ad and content
+    this.media.tech.polyfill("adSkip", this.manager?.getAdSkippableState()); // false && → rather a broken skip than non-resumable ad and content
   }
 
   protected override onDestroy(): void {

@@ -5,13 +5,14 @@ import { MODES_PICTURE_IN_PICTURE_BUILD } from "./build";
 import type { REvent } from "sia-reactor";
 import type { CtlrMedia } from "@defs/contract";
 import { handleDOMMutation } from "@tools/runtime";
-import { createEl, loadResource, observeMutation, supportsPictureInPicture } from "@utils/dom";
+import { createEl, getSizeTier, loadResource, observeMutation, supportsPictureInPicture } from "@utils/dom";
 import { mockAsync, breath } from "@utils/fn";
 import { isStr } from "@utils/obj";
 import { isSameURL } from "@utils/str";
 import { PiPPlaceholder } from "@components/holders/pipPlaceholder";
 import { ComponentRegistry } from "@core/registries";
 import { silence } from "sia-reactor/modules";
+import { fanout } from "sia-reactor/utils";
 
 export class ModesPictureInPicturePin extends BasePin<ModesPlug, ModesPictureInPictureConfig> {
   public static readonly pinName = "pictureInPicture";
@@ -64,7 +65,7 @@ export class ModesPictureInPicturePin extends BasePin<ModesPlug, ModesPictureInP
   protected async initFloating(): Promise<void> {
     if (this.window) return;
     (window as any).documentPictureInPicture?.window?.close?.(), this.media.state.miniplayer && silence(() => (this.media.intent.miniplayer = false));
-    this.window = await (window as any).documentPictureInPicture.requestWindow(this.config.floating).catch((err) => ((this.media.status.shapeShifting = false), this.ctlr.gesture("pictureInPicture", "enterPip", err), null));
+    this.window = await (window as any).documentPictureInPicture.requestWindow(this.config.floating).catch((err: any) => ((this.media.status.shapeShifting = false), this.ctlr.gesture("pictureInPicture", "enterPip", err), null));
     if (!this.window) return;
     this.window.document.documentElement.style.cssText = `height:100%; background:url(${this.media.settings.metadata.profile}) center / 32px no-repeat, url(${this.media.state.poster}) center / ${this.settings.css.bgObjectFit} no-repeat, black;`;
     await breath(this.window); // rendering style to keep UI visible during heavy lifting
@@ -94,7 +95,8 @@ export class ModesPictureInPicturePin extends BasePin<ModesPlug, ModesPictureInP
   } // #STANDALONE: needs scoped behavior
 
   protected handleFloatingResize(): void {
-    if (!this.config.floating.preferInitialWindowPlacement) (this.config.floating.width = this.window?.innerWidth ?? this.config.floating.width), (this.config.floating.height = this.window?.innerHeight ?? this.config.floating.height);
+    fanout(this.ctlr.state.dimensions.container, getSizeTier(this.media.container)); // incase observer gets sloppy in my window
+    if (!this.config.floating.preferInitialWindowPlacement) (this.config.floating.width = this.window!.innerWidth), (this.config.floating.height = this.window!.innerHeight);
   }
 
   protected handleFloatingClose(): void {

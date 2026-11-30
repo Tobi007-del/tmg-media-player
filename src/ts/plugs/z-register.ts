@@ -41,6 +41,7 @@ import { ModesAirPlayPin } from "./settings/modes/airplay";
 import { GestureWheelPin } from "./settings/gesture/wheel";
 import { GestureTouchPin } from "./settings/gesture/touch";
 import { VoiceAiPin } from "./settings/voice/ai";
+import { PanelMenuPin } from "./settings/panel/menu";
 
 for (const Plug of [
   // Priority Order
@@ -91,5 +92,6 @@ for (const Pin of [
   GestureWheelPin,
   GestureTouchPin,
   VoiceAiPin,
+  PanelMenuPin,
 ])
   PinRegistry.register(Pin);

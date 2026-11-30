@@ -24,6 +24,7 @@ export class CaptionsView extends BaseComponent<CaptionsViewConfig, ComponentSta
   public static readonly componentName: string = "captionsView";
   protected cues: CueLike[] | null = null;
   protected charW = 0;
+  protected locked?: "x" | "y";
   protected lineHPx = 0;
   protected fontSize = 0;
   protected lastPosX = 0;
@@ -72,7 +73,7 @@ export class CaptionsView extends BaseComponent<CaptionsViewConfig, ComponentSta
     this.el.classList.toggle("tmg-media-captions-preview", isPreview), !isPreview && clearTimeout(this.timeoutId);
     const existing = this.el.querySelector<HTMLElement>(".tmg-media-captions-wrapper");
     if (!(this.cues = cues)?.length) return existing?.remove();
-    this.syncMetrics(), this.el.removeAttribute("data-active"), this.el.removeAttribute("data-scroll"), this.el.removeAttribute("style");
+    this.syncMetrics(), this.el.removeAttribute("data-active"), this.el.removeAttribute("style");
     const cue = cues![0],
       cueSize = cue?.region?.width ?? (this.canOverride ? cue?.size : undefined),
       { width: vCWidth, height: vCHeight } = this.ctlr.state.dimensions.container,
@@ -91,12 +92,11 @@ export class CaptionsView extends BaseComponent<CaptionsViewConfig, ComponentSta
       { width: cWidth, height: cHeight } = this.syncStyles();
     if (regionCue?.region) {
       this.el.setAttribute("data-active", "");
-      const { width, lines: rLines, viewportAnchorX: vpAnX, viewportAnchorY: vpAnY, scroll } = regionCue.region;
+      const { width, lines: rLines, viewportAnchorX: vpAnX, viewportAnchorY: vpAnY } = regionCue.region;
       if (isDef(vpAnX)) this.el.style.setProperty(`${sPfx}x`, `${vpAnX}%`);
       if (isDef(vpAnY)) this.el.style.setProperty(`${sPfx}y`, `${vpAnY}%`);
       if (isDef(width)) this.el.style[regionCue.fluid ? "maxWidth" : "width"] = `${width}%`;
       if (isDef(rLines)) this.el.style[regionCue.fluid ? "maxHeight" : "height"] = `${Number(rLines) * ((this.lineHPx / vCHeight) * 100)}%`;
-      if (scroll === "up") (this.el.dataset.scroll = scroll), this.ctlr.config.stall(() => (this.el.scrollTop = wrapper.scrollHeight));
     } else if (this.canOverride) {
       if (isDef(cue.position) && cue.position !== "auto") {
         const elHalfWPct = ((cWidth / vCWidth) * 100) / 2,
@@ -113,8 +113,8 @@ export class CaptionsView extends BaseComponent<CaptionsViewConfig, ComponentSta
         this.el.style.setProperty(`${sPfx}y`, `calc(${topVal}% + ${lineOffset}% + ${elHalfHPct}%)`);
       }
       if (cue.vertical) this.el.style.writingMode = cue.vertical === "lr" ? "vertical-lr" : "vertical-rl";
-      if (cue.scroll === "up") (this.el.dataset.scroll = cue.scroll), this.ctlr.config.stall(() => (this.el.scrollTop = wrapper.scrollHeight));
     }
+    this.ctlr.config.stall(() => (this.el.scrollTop = (regionCue ?? cue).scroll === "up" ? wrapper.scrollHeight : 0));
     this.timeNodes = Array.from(wrapper.querySelectorAll<HTMLElement>("[data-part='timed']"), (el, _, [, m, s, ms] = (el.dataset.time || "").match(/(\d+):(\d+)\.(\d+)/) || []) => ({ el, time: m ? +m * 60 + +s + +ms / 1000 : 0 }));
     this.syncKaraoke();
   }
@@ -133,14 +133,14 @@ export class CaptionsView extends BaseComponent<CaptionsViewConfig, ComponentSta
   }
   public syncMetrics(force = false): void {
     const w = this.ctlr.state.dimensions.container.width;
-    if (!force && this.lastSyncW === w) return;
-    (this.lastSyncW = w), this.el.style.setProperty("display", "block", "important");
+    if (!force && this.prevSW === w) return;
+    (this.prevSW = w), this.el.style.setProperty("display", "block", "important");
     const measurer = this.el.appendChild(createEl("span", { className: "tmg-media-captions-text", innerHTML: "abcdefghijklmnopqrstuvwxyz".repeat(2) }, {}, { visibility: "hidden" })),
       { lineHeight, fontSize } = getComputedStyle(measurer);
     (this.charW = measurer.offsetWidth / 52), (this.fontSize = safeNum(parseFloat(fontSize), 16)), (this.lineHPx = !safeNum(parseFloat(lineHeight), 0) ? this.fontSize * 1.2 : parseFloat(lineHeight));
     measurer.remove(), this.el.style.removeProperty("display");
   }
-  private lastSyncW = 0;
+  private prevSW = 0;
 
   protected handleDragStart(e: PointerEvent): void {
     this.el.setPointerCapture(e.pointerId), this.useTx(true);
@@ -165,7 +165,6 @@ export class CaptionsView extends BaseComponent<CaptionsViewConfig, ComponentSta
       else this.el.style.setProperty(`${sPfx}x`, (this.dragX = `${(posX / ww) * 100}%`)), this.el.style.setProperty(`${sPfx}y`, (this.dragY = `${(posY / hh) * 100}%`));
     });
   }
-  private locked?: "x" | "y";
   private prevEX?: number;
   private prevEY?: number;
 

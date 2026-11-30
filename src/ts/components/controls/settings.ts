@@ -2,6 +2,7 @@ import { BaseComponent, ComponentState } from "../base";
 import { IconRegistry } from "@core/registries";
 import { addSafeClicks, createEl } from "@utils/dom";
 import { formatActionTooltip } from "@utils/keys";
+import { resolveVal } from "@utils/obj";
 import type { UITuple } from "@defs/UIOptions";
 
 export type SettingsConfig = undefined;
@@ -30,16 +31,16 @@ export class SettingsButton extends BaseComponent<SettingsConfig, ComponentState
   }
 
   protected handleClick(): void {
-    this.menu ? this.menu.toggle(this.el, false) : this.plug?.toggleMore();
+    this.menu?.config.actionable ? this.menu.toggle(this.el, false) : this.plug?.toggleMore();
   }
   protected handleDblClick(): void {
-    this.menu ? this.menu.toggle(this.el, true) : this.plug?.toggleMore();
+    this.menu?.config.actionable ? this.menu.toggle(this.el, true) : this.plug?.toggleMore();
   }
 
   protected syncBadge(): void {
     const item = this.menu?.getItem("quality");
-    if (!item) return this.setBadge("");
-    const options = item.getOptions?.() as UITuple<number>[];
+    if (!item || !this.media.status.loadedMetadata) return this.setBadge("");
+    const options = (item.widget === "select" ? resolveVal(item.options, item) : undefined) as UITuple<number>[];
     this.setBadge((this.media.state.autoLevel ? options?.at(-1) : options?.find((o) => o.value === this.media.state.currentLevel))?.badge || "");
   }
 

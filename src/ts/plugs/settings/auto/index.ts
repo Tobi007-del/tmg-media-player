@@ -10,6 +10,7 @@ import { IconRegistry, MenuRegistry } from "@core/registries";
 import { globalState, type GlobalState } from "@tools/runtime";
 import { AUDIO_EXTENSIONS } from "@utils/match";
 import { capitalize, isArr, isSameURL } from "@t007/utils";
+import { initScrollAssist, removeScrollAssist } from "@t007/utils/hooks/vanilla";
 
 export class AutoPlug extends BasePlug<AutoConfig> {
   public static readonly plugName = "auto";
@@ -67,10 +68,10 @@ export class AutoPlug extends BasePlug<AutoConfig> {
         <span>${this.ctlr.plug("settings.time")?.toTimeText(NaN)}</span>
       </span>
       <span class="tmg-media-next-info">
-        <p class="tmg-media-next-meta">Next ${capitalize(type)} in <span class="tmg-media-next-countdown">${Math.round(count)}</span></p>${m.settings.metadata.title ? `<p class="tmg-media-next-title">${m.settings.metadata.title}</p>` : ""}${m.settings.metadata.artist ? `<p class="tmg-media-next-artist">${m.settings.metadata.artist}</p>` : ""}
+        <p class="tmg-media-next-meta">Next ${capitalize(type)} in <span class="tmg-media-next-countdown">${Math.round(count)}</span></p>${m.settings.metadata.title ? `<span class="tmg-media-next-title-wrapper"><p class="tmg-media-next-title">${m.settings.metadata.title}</p></span>` : ""}${m.settings.metadata.artist ? `<p class="tmg-media-next-artist">${m.settings.metadata.artist}</p>` : ""}
       </span>`,
       onTimeUpdate: (time: number, el = this.ctlr.queryDOM(".tmg-media-next-countdown")) => el && (el.textContent = String(Math.round(count - time / 1000) || 1)),
-      onClose: (elapsed?: boolean) => void (removeListeners(), elapsed && this.ctlr.plug("playlist")?.next()),
+      onClose: (elapsed?: boolean) => void (removeListeners(), nextTitle && removeScrollAssist(nextTitle), elapsed && this.ctlr.plug("playlist")?.next()),
       signal: this.signal,
       ...this.config.next.toast,
     });
@@ -79,24 +80,32 @@ export class AutoPlug extends BasePlug<AutoConfig> {
     this.nextClup = () => !this.media.status.ended && clup();
     const removeListeners = () => this.autoClupPaths.forEach((p) => this.media.off(p, p === "state.currentTime" ? autoClup : this.nextClup!));
     for (const p of this.autoClupPaths) this.media.on(p, p === "state.currentTime" ? autoClup : this.nextClup, { signal: this.signal });
-    const nVP = type === "video" ? (this.nextPreview = this.ctlr.queryDOM<HTMLVideoElement>(".tmg-media-next-preview"))! : null;
+    const nVP = type === "video" ? (this.nextPreview = this.ctlr.queryDOM<HTMLVideoElement>(".tmg-media-next-preview"))! : null,
+      nextTitle = this.ctlr.queryDOM<HTMLElement>(".tmg-media-next-title");
+    nextTitle && initScrollAssist(nextTitle, { vertical: false });
     if (nVP && m.intent.sources?.length) addSources(m.intent.sources, nVP);
     if (nVP && m.status.duration) nVP.nextElementSibling!.textContent = this.ctlr.plug("settings.time")?.toTimeText(m.status.duration) || "";
     else for (const e of ["loadedmetadata", "durationchange"] as const) nVP?.addEventListener(e, ({ target: p }) => ((p as HTMLElement).nextElementSibling!.textContent = this.ctlr.plug("settings.time")?.toTimeText((p as HTMLVideoElement).duration) || ""), { signal: this.signal });
     (nVP ? nVP.previousElementSibling : this.ctlr.queryDOM(".tmg-media-next-preview-wrapper>button"))?.addEventListener("click", () => (clup(true), this.ctlr.plug("playlist")?.next()), { capture: true, signal: this.signal });
     this.config.next.preview.tease = this.config.next.preview.tease; // force trigger
   }
-  private nextClup?: (() => void) | null;
+  protected nextClup?: (() => void) | null;
 
   public toNextTime(time = this.media.state.currentTime): number {
     return safeNum((this.ctlr.plug("settings.time")?.actualEnd ?? this.media.status.duration) - time) / this.media.state.playbackRate;
   } // u can't have missed anything in the last second
-  private get usingPreviewPoster(): boolean {
+  protected get usingPreviewPoster(): boolean {
     return !!this.nextPreview?.poster && !isSameURL(this.nextPreview.poster, window.TMG_MEDIA_ALT_IMG_SRC);
   }
 
   protected override registerMenu(): void {
-    this.ctlr.plug("settings.panel")?.menu.registerFirst(MenuRegistry.get("settings.auto")?.(this));
+    this.ctlr.plug("settings.panel")?.menu?.registerFirst(MenuRegistry.get("settings.auto")?.(this));
+  }
+
+  protected override onDestroy(): void {
+    const nextTitle = this.ctlr.queryDOM<HTMLElement>(".tmg-media-next-title");
+    if (nextTitle) removeScrollAssist(nextTitle);
+    super.onDestroy();
   }
 }
 

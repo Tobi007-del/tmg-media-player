@@ -1,6 +1,6 @@
 export interface PosterConfig {
   eager: boolean;
-  allowAutoGenerate: boolean;
+  autoCapture: boolean;
 }
 
 export interface PosterState {

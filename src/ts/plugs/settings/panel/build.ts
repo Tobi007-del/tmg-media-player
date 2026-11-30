@@ -1,18 +1,20 @@
 import { DeepPartial } from "sia-reactor";
-import { PanelConfig } from "./types";
+import type { PanelConfig, PanelMenuConfig } from "./types";
 import { ZENLIST } from "@consts/config";
 import { OVERLAY_WHITELIST } from "@plugs/settings/overlay/build";
 
-export const SETTINGS_BUILD: DeepPartial<PanelConfig> = {
-  autoPause: true,
-  menu: {
-    disabled: false,
-    showMore: true,
-    blacklist: [],
-  },
+export const PANEL_MENU_BUILD: DeepPartial<PanelMenuConfig> = {
+  showMore: true,
+  actionable: true,
+  blacklist: [],
 };
+
+export const PANEL_BUILD: DeepPartial<PanelConfig> = {
+  menu: PANEL_MENU_BUILD,
+  autoPause: true,
+};
+
+export * from "./html";
 
 ZENLIST.push("moreSettings");
 OVERLAY_WHITELIST.push("moreSettings", "menuSettings");
-
-export let MENU_FOCUS_SELECTOR = ":is([tabindex='0'], button, input:not([type='checkbox'], [type='radio'])):not(.tmg-media-smenu-back-btn, .tmg-media-range-container)";

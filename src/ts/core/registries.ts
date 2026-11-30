@@ -1,8 +1,10 @@
 import type { BaseTech, TechConstructor } from "@techs/base";
 import type { BasePin, BasePlug, PinConstructor, PlugConstructor } from "@plugs/base";
 import type { BaseComponent, ComponentConstructor } from "@components/base";
+import type { BaseWidget, WidgetConstructor } from "@menus/widgets/base";
+import type { SettingsMenuItem } from "@menus/types";
 import { CONFIG_BUILD as CB } from "@consts/config";
-import type { ComponentRegistryMap, IconRegistryMap, PinRegistryMap, PlugRegistryMap, TechRegistryMap, MenuRegistryMap } from "@defs/registries";
+import type { ComponentRegistryMap, WidgetRegistryMap, IconRegistryMap, PinRegistryMap, PlugRegistryMap, TechRegistryMap, MenuRegistryMap } from "@defs/registries";
 import { deletePath, setPath } from "sia-reactor/utils";
 import { Controller } from "./controller";
 
@@ -157,6 +159,33 @@ export class ComponentRegistry extends BaseRegistry<ComponentConstructor> {
     return instance.create(), instance.setup();
   }
   public static getAll(): ComponentConstructor[] {
+    return this.instance.getAll();
+  }
+}
+
+export class WidgetRegistry extends BaseRegistry<WidgetConstructor> {
+  private static instance = new WidgetRegistry();
+
+  public static get<K extends keyof WidgetRegistryMap>(name: K): WidgetRegistryMap[K] | undefined;
+  public static get<T extends BaseWidget<any, any> = BaseWidget<any, any>>(name: string): WidgetConstructor<T> | undefined;
+  public static get(name: string): any {
+    return this.instance.get(name);
+  }
+  public static register(Widget: WidgetConstructor): void {
+    this.instance.register(Widget.widgetName, Widget);
+  }
+  public static unregister(name: keyof WidgetRegistryMap): void {
+    this.instance.unregister(name as string);
+  }
+  public static init<K extends keyof WidgetRegistryMap>(name: K, ctlr: Controller, item: SettingsMenuItem<any>): InstanceType<WidgetRegistryMap[K]> | null;
+  public static init<T extends BaseWidget<any, any> = BaseWidget<any, any>>(name: string, ctlr: Controller, item: SettingsMenuItem<any>): T | null;
+  public static init(name: string, ctlr: Controller, item: SettingsMenuItem<any>): any {
+    const Widget = this.instance.get(name);
+    if (!Widget) return null;
+    const instance = new Widget(ctlr, item);
+    return instance.create(), instance.setup();
+  }
+  public static getAll(): WidgetConstructor[] {
     return this.instance.getAll();
   }
 }

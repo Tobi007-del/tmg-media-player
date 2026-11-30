@@ -40,7 +40,7 @@ export class Player {
     return (medium.tmgPlayer = this.controller = this.medium = null), medium;
   }
 
-  private async deploy() {
+  protected async deploy() {
     if (this.deployed || !this.medium?.isConnected) return;
     if (!(this.medium instanceof HTMLMediaElement)) return this.notice({ error: `Could not deploy custom controls on the '${(this.medium as HTMLElement).tagName}' element as it is not supported`, warning: "Only the 'VIDEO' and 'AUDIO' elements are currently supported" });
     this.medium[ATTR] = this.deployed = true;
@@ -49,7 +49,7 @@ export class Player {
     controllers[controllers.indexOf(this.build.id as any)] = this.controller = new Controller(this.medium, this.build);
   }
 
-  private queryBuild(): boolean {
+  protected queryBuild(): boolean {
     return !this.deployed || (this.notice({ warning: "Already deployed the custom controls of your build configuration", tip: "Consider setting your build configuration before attaching your media element" }), false);
   }
   public configure(build: BuildParam, query = true): void {
@@ -70,7 +70,7 @@ export class Player {
     this.configure(build as BuildParam, false);
   }
 
-  private notice({ error, warning, tip }: Partial<Record<"error" | "warning" | "tip", string>>, prefix = "[TMG Player]"): void {
+  protected notice({ error, warning, tip }: Partial<Record<"error" | "warning" | "tip", string>>, prefix = "[TMG Player]"): void {
     if (this.build.devMode) error && console.error(prefix, error), warning && console.warn(prefix, warning), tip && console.info(prefix, tip);
   }
 }

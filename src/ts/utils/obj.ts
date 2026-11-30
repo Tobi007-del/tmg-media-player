@@ -2,7 +2,7 @@ import { camelize } from "./str";
 import type { AnyControl, Control, ControlPanelBottomTuple, ControlPanelConfig } from "@plugs/settings/controlPanel/types";
 import { setPath } from "sia-reactor/utils";
 import type { UISettings, UIOption, UITuple } from "@defs/UIOptions";
-import { isObj, isArr, isStr } from "@t007/utils";
+import { isObj, isArr, isStr, isFunc } from "@t007/utils";
 
 export { isArr, isObj };
 export { isDef, isSym, isBool, isNum, isStr, isPOJO, isIter, isFunc, inBoolArrOpt } from "@t007/utils";
@@ -27,7 +27,7 @@ export function getBoolOrStr(value: string | boolean): string | boolean {
   return value === "true" ? true : value === "false" ? false : value;
 }
 
-export function getUIOpt<T = unknown>(opts: UIOption<T>[] | undefined, value: T, key: "display" | "value" = "display"): string {
+export function getUIOpt<T = unknown>(opts: readonly UIOption<T>[] | undefined, value: T, key: "display" | "value" = "display"): string {
   for (const opt of opts ?? []) {
     const p = parseUIOpt<T>(opt);
     if (p.value === value) return p[key] as string;
@@ -49,11 +49,19 @@ export function getUniqueOpts<T>(opts: UITuple<T>[]) {
 export function parseUIOpt<T = unknown>(opt: UIOption<T>): UITuple<T> {
   return isUIOption<T>(opt) ? { ...opt, display: String(opt.display ?? opt.value) } : { value: opt as T, display: String(opt) };
 }
-export function parseUIOpts<T = unknown>(opts: UIOption<T>[]): T[] {
+export function parseUIOpts<T = unknown>(opts: readonly UIOption<T>[]): T[] {
   return opts.map((opt) => parseUIOpt(opt).value);
 }
 export function parseUIBadge(badge?: string | { label?: string; value?: string } | null): { label?: string; value?: string } | undefined {
   return isStr(badge) ? { value: badge } : badge || undefined;
+}
+export function resolveVal<T>(v: T | (() => T), ctx?: unknown): T;
+export function resolveVal<T>(v: T | (() => T) | undefined, ctx?: unknown): T | undefined;
+export function resolveVal<T>(v: T | (() => T) | undefined, ctx?: unknown): T | undefined {
+  return isFunc(v) ? (v as () => T).call(ctx) : v;
+}
+export function isMenuHidden(h?: boolean | (() => boolean) | { is(): boolean }): boolean {
+  return isObj<{ is(): boolean }>(h) ? h.is() : !!resolveVal(h);
 }
 
 // Control Panel Utilities

@@ -10,7 +10,7 @@ export interface ModesFullscreenState {
 
 export interface ModesFullscreenConfig {
   disabled: boolean;
-  pseudo: boolean;
+  viewport: boolean;
   orientation: {
     options: UITuple<MediaIntent["fullscreenOrientation"] | "auto">[];
     allowMediaOverride: boolean;

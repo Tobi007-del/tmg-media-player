@@ -2,7 +2,7 @@
 
 > The browser's `controls` attribute, but actually good. A plug-based, reactive HTML5 media player.
 
-[![License](https://img.shields.io/badge/license-FSL--1.1--MIT-blue.svg)](LICENSE.md)
+[![License](https://img.shields.io/badge/license-TMG%20Fair--Code%20v1.0-blue.svg)](LICENSE.md)
 [![NPM Version](https://img.shields.io/npm/v/tmg-media-player.svg)](https://www.npmjs.com/package/tmg-media-player)
 [![Bundle Size](https://img.shields.io/bundlephobia/minzip/tmg-media-player)](https://bundlephobia.com/package/tmg-media-player)
 [![GitHub](https://img.shields.io/badge/github-100000?style=for-the-badge&logo=github)](https://github.com/Tobi007-del/tmg-media-player)
@@ -22,6 +22,7 @@
   - [Theming](#theming)
   - [Lifecycle \& Events](#lifecycle--events)
   - [Browser Support](#browser-support)
+  - [License \& Commercial Use](#license--commercial-use)
   - [Author](#author)
   - [Acknowledgments](#acknowledgments)
   - [Star History](#star-history)
@@ -317,7 +318,7 @@ The controller avoids flooding the DOM with events (that's what the Reactor is f
 
 ```javascript
 video.addEventListener("tmgwire", (e) => {
-  const ctlr = e.detail.ctlr; // The payload contains the controller instance!
+  const ctlr = e.detail.instance; // The payload contains the controller instance!
   console.log("TMG is wired and ready!");
   
   ctlr.config; // your configurations now live here and are fully reactive
@@ -367,13 +368,13 @@ TMG exposes the raw power of [sia-reactor](https://github.com/Tobi007-del/sia-re
 const { media } = video.tmgPlayer.controller;
 
 // Watch fires immediately with current value, and on every change
-media.watch("state.paused", ({ value }) => console.log(value ? "Video is paused" : "Video is playing"));
+media.watch("state.paused", (paused) => console.log(paused ? "Video is paused" : "Video is playing"));
 
 // Intercept memory writes (Mediator phase)
 media.set("intent.volume", (val) =>  Math.min(val, 50));
 
 // Reject or Claim an intent (Capture phase)
-media.on("intent.playing", (e) => !userHasPremium && e.reject(), { capture: true }); // Cancel the intent completely
+media.on("intent.paused", (e) => !e.value && !userHasPremium && e.reject(), { capture: true }); // Cancel the intent completely
 ```
 
 ### For React Developers
@@ -396,7 +397,7 @@ function PlayButton({ ctlr }) {
 }
 ```
 
-For more advanced selector logic across multiple paths, you can use `useSelector(ctlr.media, () => ...)` or read the full [ documentation](https://github.com/Tobi007-del/sia-reactor).
+For more advanced selector logic across multiple paths, you can use `useSelector(ctlr.media, () => ...)` or read the full [documentation](https://github.com/Tobi007-del/sia-reactor).
 
 ### The Plug Registry & Custom Extensions
 
@@ -431,7 +432,7 @@ const captionsPlug = controller.plug("settings.captions"); // paths are the map 
 captionsPlug.settings.css.currentCaptionsY = "50px"; 
 ```
 
-The system uses dedicated registries (`PlugRegistry`, `ComponentRegistry`, `TechRegistry`) so you can inject or rip out entire chunks of the player architecture effortlessly. For a deep dive on how to structure Plugs, Components, and Techs, refer to our [Architecture documentation on GitHub](https://github.com/Tobi007-del/tmg-media-player/blob/main/.agents/AGENTS.md).
+The system uses dedicated registries (`PlugRegistry`, `ComponentRegistry`, `TechRegistry`, `MenuRegistry`, `WidgetRegistry`, `IconRegistry`) so you can inject or rip out entire chunks of the player architecture effortlessly. For a deep dive on how to structure Plugs, Pins, Components, Menus, Widgets, and Techs, refer to our [Architecture documentation on GitHub](https://github.com/Tobi007-del/tmg-media-player/blob/main/.agents/AGENTS.md).
 
 ### UI & Icon Animations
 
@@ -454,11 +455,11 @@ If you decide to replace the default icons with your own custom SVGs (via the `I
 
 ## License & Commercial Use
 
-TMG Media Player is licensed under the [TMG Fair-Code License (FSL-1.1-MIT)](LICENSE.md).
+TMG Media Player is dual-licensed under the [TMG Fair-Code License v1.0](LICENSE.md) and paid [TMG Commercial Licenses](COMMERCIAL.md).
 
-* **Free for Developers & Small Businesses:** Free for personal projects, open-source work, educational use, and any commercial entity earning under **$100,000 USD** in annual gross revenue.
-* **Commercial Licenses:** Required for organizations with gross revenue exceeding $100,000 USD or businesses offering managed video hosting. See [COMMERCIAL.md](assets/readmes/COMMERCIAL.md) for tiers and purchasing details.
-* **Open Source Sunset Guarantee:** Every release automatically converts to the standard MIT License four (4) years after release.
+* **Free Tier ($0):** Free for personal projects, students, accredited educational institutions, registered non-profits, non-commercial OSI-approved open-source deployments, and commercial organizations with **under $100,000 USD** in annual gross revenue (preceding 12 months) and **under $100,000 USD** in total cumulative external funding raised (including venture capital, angel investment, debt financing, or grants). Indie paid apps and paywalled sites under those caps are included, provided the Software is not used in a competing video hosting, streaming infrastructure, or player SDK service.
+* **Commercial Licenses:** Required for organizations at or above $100,000 USD in annual gross revenue or total cumulative external funding raised, competing video platforms or SDKs, or teams needing white-label rights and priority support. Commercial plans start at **$499/year**; see [COMMERCIAL.md](COMMERCIAL.md) for tiers and purchasing details.
+* **4-Year MIT Sunset Guarantee:** Every released version automatically converts to the standard **MIT License** four (4) years after its initial npm or GitHub release date.
 
 ---
 

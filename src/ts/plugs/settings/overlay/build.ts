@@ -2,7 +2,7 @@ import { OverlayConfig } from "./types";
 import { DeepPartial } from "sia-reactor";
 
 export const OVERLAY_BUILD: DeepPartial<OverlayConfig> = {
-  delay: 3000,
+  autoHide: 3000,
   behavior: {
     value: "auto",
     options: [

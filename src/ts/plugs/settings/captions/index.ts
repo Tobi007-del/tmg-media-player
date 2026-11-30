@@ -20,7 +20,6 @@ import { KeyMod } from "../keys";
 export class CaptionsPlug extends BasePlug<CaptionsConfig, CaptionsState> {
   public static readonly plugName = "captions";
   public static readonly BUILD = CAPTIONS_BUILD;
-  protected isNative = false;
   protected views = new Map<string, CaptionsView>();
   protected iView: CaptionsView | null = null; // info view
   protected sViewsMaps = new Map<number, Map<string, CaptionsView>>();
@@ -33,9 +32,9 @@ export class CaptionsPlug extends BasePlug<CaptionsConfig, CaptionsState> {
   public override wire(): void {
     this.settings.css.currentCaptionsX, this.settings.css.currentCaptionsY; // Read once so CSSPlug can cache computed values.
     // Ctlr Media Setters
-    this.media.set("state.currentTextTrack", (v) => (this.isNative && v !== this.shadowCurrentIndex ? TERMINATOR : v), { signal: this.signal }); // #DICTATOR: reliable authority
+    this.media.set("state.currentTextTrack", (v) => (this.ctlr.isNativeTech && v !== this.shadowCurrentIndex ? TERMINATOR : v), { signal: this.signal }); // #DICTATOR: reliable authority
     // ----------- Watchers
-    this.media.watch("tech", (t) => ((this.isNative = t.constructor === HTML5Tech), this.syncFeatures()), { init: true, signal: this.signal });
+    this.media.watch("tech", this.syncFeatures, { init: true, signal: this.signal });
     // ---- Config --------
     for (const p of STYLE_PATHS) this.ctlr.config.watch(`settings.captions.${p}.value`, (v) => setPath(this.settings.css, camelize(`captions.${p}`, /\./), p.includes("opacity") ? +v / 100 : (v as string)), { init: true, signal: this.signal });
     // ---- Media Listeners
@@ -62,7 +61,7 @@ export class CaptionsPlug extends BasePlug<CaptionsConfig, CaptionsState> {
   }
 
   protected handleCurrentTextTrackIntent(e: REvent<CtlrMedia, "intent.currentTextTrack">): void {
-    if ((this.state.snubbingCurrentTextTrack = !!e.resolved || !this.isNative)) return void (!e.resolved && e.reject(this.name));
+    if ((this.state.snubbingCurrentTextTrack = !!e.resolved || !this.ctlr.isNativeTech)) return void (!e.resolved && e.reject(this.name));
     const handle = () => {
       if ((e.value as number) >= this.media.status.textTracks.length) return this.syncTracks(); // re-trigger forwarding for secondaries
       this.media.state.currentTextTrack = this.shadowCurrentIndex = e.value as number; // #VALIDATED: mediated for cast conformity; no-opy
@@ -73,7 +72,7 @@ export class CaptionsPlug extends BasePlug<CaptionsConfig, CaptionsState> {
     e.resolve(this.name);
   }
   protected handleSecondaryTextTracksIntent(e: REvent<CtlrMedia, "intent.secondaryTextTracks">): void {
-    if (e.resolved || !this.isNative) return void (!e.resolved && e.reject(this.name));
+    if (e.resolved || !this.ctlr.isNativeTech) return void (!e.resolved && e.reject(this.name));
     this.ctlr.when("loadedMetadata", e, this.syncTracks, this.signal);
     e.resolve(this.name);
   }
@@ -82,7 +81,7 @@ export class CaptionsPlug extends BasePlug<CaptionsConfig, CaptionsState> {
     if (e.resolved || !this.media.features.activeCues) return void (!e.resolved && e.reject(this.name)); // this ain't no mega cue lib
     const handle = (iidx = this.media.intent.currentTextTrack) => {
       // prettier-ignore
-      if (e.value && this.media.status.textTracks.length && idx === -1) silence(() => (this.media.intent.currentTextTrack = this.shadowCurrentIndex = iidx !== -1 ? iidx : this.isNative ? Math.max(0, getTrackIdx(this.media.element, "Text", this.media.state.tracks.find((t) => t.default), this.media.status.textTracks)) : 0)); // #BULLET-PROOF: should come clutch
+      if (e.value && this.media.status.textTracks.length && idx === -1) silence(() => (this.media.intent.currentTextTrack = this.shadowCurrentIndex = iidx !== -1 ? iidx : this.ctlr.isNativeTech ? Math.max(0, getTrackIdx(this.media.element, "Text", this.media.state.tracks.find((t) => t.default), this.media.status.textTracks)) : 0)); // #BULLET-PROOF: should come clutch
       this.media.state.textVisible = e.value;
     };
     this.ctlr.when("loadedMetadata", e, handle, this.signal);
@@ -144,9 +143,9 @@ export class CaptionsPlug extends BasePlug<CaptionsConfig, CaptionsState> {
     for (const [i, map] of this.sViewsMaps) {
       if (this.config.multiple && s.secondaryTextTracks.includes(i)) continue;
       map.forEach((v) => v.destroy()), this.sViewsMaps.delete(i);
-      if (this.isNative && i !== idx && list[i]) (list[i].mode = "disabled"), list[i].removeEventListener("cuechange", this.handleCueChange);
+      if (this.ctlr.isNativeTech && i !== idx && list[i]) (list[i].mode = "disabled"), list[i].removeEventListener("cuechange", this.handleCueChange);
     }
-    if (!this.isNative) return;
+    if (!this.ctlr.isNativeTech) return;
     for (let i = 0, len = list.length; i < len; i++) {
       const sec = this.config.multiple && s.secondaryTextTracks.includes(i);
       list[i].mode = i === idx || sec ? "hidden" : "disabled";
@@ -185,8 +184,8 @@ export class CaptionsPlug extends BasePlug<CaptionsConfig, CaptionsState> {
   }
 
   public syncFeatures(): void {
-    this.media.tech.polyfill("textTracks", this.isNative), this.media.tech.polyfill(["currentTextTrack", "secondaryTextTracks"], this.isNative && this.media.features.textTracks);
-    this.media.tech.polyfill("textVisible", this.media.features.activeCues), this.media.tech.polyfill("textsVisible", this.isNative && this.media.features.currentTextTrack); // this.media.features.activeCues -> true
+    this.media.tech.polyfill("textTracks", this.ctlr.isNativeTech), this.media.tech.polyfill(["currentTextTrack", "secondaryTextTracks"], this.ctlr.isNativeTech && this.media.features.textTracks);
+    this.media.tech.polyfill("textVisible", this.media.features.activeCues), this.media.tech.polyfill("textsVisible", this.ctlr.isNativeTech && this.media.features.currentTextTrack); // this.media.features.activeCues → true
   }
   protected override registerMenu(items = MenuRegistry.get("settings.captions")?.(this), menu = this.ctlr.plug("settings.panel")?.menu): void {
     if (items && menu) menu.unregister("captions"), isArr(items) ? items.forEach((item) => menu.registerBefore("chapters", item)) : menu.registerBefore("chapters", items);

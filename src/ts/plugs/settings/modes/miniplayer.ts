@@ -101,8 +101,7 @@ export class ModesMiniplayerPin extends BasePin<ModesPlug, ModesMiniplayerConfig
 
   protected handleDragging(e: globalThis.Event): void {
     if ((e as TouchEvent).touches?.length > 1) return;
-    e.preventDefault();
-    this.ctlr.plug("settings.overlay")?.hide("force"), this.media.container.classList.add("tmg-media-player-dragging");
+    e.preventDefault(), this.ctlr.plug("settings.overlay")?.hide("force"), this.media.container.classList.add("tmg-media-player-dragging");
     this.ctlr.RAFLoop("miniplayerDragging", (x = (e as MouseEvent).clientX ?? (e as TouchEvent).changedTouches[0].clientX, y = (e as MouseEvent).clientY ?? (e as TouchEvent).changedTouches[0].clientY) => {
       if (this.prevEX === x && this.prevEY === y) return; // #CONSERVATION: peak stays peak
       (this.prevEX = x), (this.prevEY = y);

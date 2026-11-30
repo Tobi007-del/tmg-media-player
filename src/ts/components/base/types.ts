@@ -1,4 +1,4 @@
-import { Action } from "@defs/action";
+import { Action } from "@defs/actions";
 import { BaseComponent } from ".";
 import { Controller } from "@core/controller";
 

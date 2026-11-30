@@ -1,5 +1,5 @@
 import type { ToastOptions } from "@t007/toast";
-import type { Action } from "@defs/action";
+import type { Action } from "@defs/actions";
 import { UISettings } from "@defs/UIOptions";
 
 export type VoiceStage = "anytime" | "pre-route" | "post-route" | "never" | "";
@@ -25,12 +25,12 @@ export interface VoiceConfig {
     accuracy: number;
     allowCommands: boolean;
     stage: UISettings<VoiceStage>;
-    match: UISettings<VoiceMatch>;
+    defaultMatch: UISettings<VoiceMatch>;
   };
   routing: {
     timeout: number;
-    direct: boolean;
-    strict: UISettings<boolean | "auto">;
+    startOnMedia: boolean;
+    requireSubmit: UISettings<boolean | "auto">;
     autoToggles: boolean;
   };
   commands: VoiceCommands;
@@ -62,7 +62,7 @@ export interface AiResponse {
   speech?: string;
 }
 
-declare module "@defs/action" {
+declare module "@defs/actions" {
   interface Action {
     voice?: {
       stage?: VoiceStage;

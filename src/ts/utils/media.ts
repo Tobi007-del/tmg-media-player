@@ -14,7 +14,7 @@ type TrackLike = Track | (HTMLTrackElement & Record<string, any>);
 
 // Report Generation
 export function getMediaReport(m: HTMLMediaElement, opts = { skipUndef: true }, _isVid = m instanceof HTMLVideoElement): MediaReport {
-  const [state, status, settings] = [getMediaState(m, _isVid), getMediaStatus(m, false, _isVid), getMediaSettings(m)];
+  const [state, status, settings] = [getMediaState(m, _isVid), getMediaStatus(m, _isVid), getMediaSettings(m)];
   return {
     state: merge(MEDIA_STATE_BUILD, state, opts),
     intent: merge(MEDIA_INTENT_BUILD, state, opts),
@@ -45,7 +45,7 @@ export const getMediaState = (m: HTMLMediaElement, _isVid = m instanceof HTMLVid
   sources: getSources(m),
   tracks: getTracks(m),
 });
-export const getMediaStatus = (m: HTMLMediaElement, flagsOnly = false, _isVid = m instanceof HTMLVideoElement): Partial<MediaStatus> => ({
+export const getMediaStatus = (m: HTMLMediaElement, _isVid = m instanceof HTMLVideoElement): Partial<MediaStatus> => ({
   readyState: m.readyState,
   networkState: m.networkState,
   error: m.error,
@@ -61,10 +61,10 @@ export const getMediaStatus = (m: HTMLMediaElement, flagsOnly = false, _isVid = 
   canPlayThrough: m.readyState >= 4,
   videoWidth: _isVid ? (m as HTMLVideoElement).videoWidth : 0,
   videoHeight: _isVid ? (m as HTMLVideoElement).videoHeight : 0,
-  textTracks: flagsOnly ? undefined : m.textTracks,
-  audioTracks: flagsOnly ? undefined : (m as any).audioTracks,
-  videoTracks: flagsOnly ? undefined : (m as any).videoTracks,
-  // activeCues: flagsOnly ? undefined : m.textTracks[_txtTrackIdx]?.activeCues ? [...m.textTracks[_txtTrackIdx].activeCues] : null,
+  textTracks: m.textTracks, // !F → flagsOnly ? undefined :
+  audioTracks: (m as any).audioTracks, // !F
+  videoTracks: (m as any).videoTracks, // !F
+  // activeCues: m.textTracks[_txtTrackIdx]?.activeCues ? [...m.textTracks[_txtTrackIdx].activeCues] : null,// !F
 });
 export const getMediaSettings = (m: HTMLMediaElement): DeepPartial<MediaSettings> => ({
   defaultMuted: m.defaultMuted,

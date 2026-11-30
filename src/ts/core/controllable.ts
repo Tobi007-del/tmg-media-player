@@ -12,7 +12,7 @@ export abstract class Controllable<Config = any, State = any> {
   public readonly media: Controller["media"];
   public readonly state!: State extends object ? Reactive<State> : State; // for reactivity needs of those who pass it up
   public config: Config; // may be a reactive obj node or the obj itself
-  public hibernated = false; // for light checks where needed
+  public dormant = false; // for light checks where needed
   public get settings() {
     return this.ctlr.settings; // can change ref
   } // for easy reach, better devx
@@ -39,12 +39,12 @@ export abstract class Controllable<Config = any, State = any> {
   protected onDestroy(): void {}
 
   public hibernate(): void {
-    if (!this.hibernated) (this.hibernated = true), this.ac.abort("[TMG Controllable] Instance hibernation"), this.onHibernate?.();
+    if (!this.dormant) (this.dormant = true), this.ac.abort("[TMG Controllable] Instance hibernation"), this.onHibernate?.();
   }
   protected onHibernate?(): void {}
 
   public awaken(): void {
-    if (this.hibernated) (this.signal = AbortSignal.any([(this.ac = new AbortController()).signal, this.ctlr.signal])), this.onAwaken?.(), (this.hibernated = false);
+    if (this.dormant) (this.signal = AbortSignal.any([(this.ac = new AbortController()).signal, this.ctlr.signal])), this.onAwaken?.(), (this.dormant = false);
   }
   protected onAwaken?(): void {} // e.g. this.wire()...
 } // Try to use methods for most things so they can be customized when extended and also auto guarded

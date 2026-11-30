@@ -11,9 +11,9 @@ import { IconRegistry } from "@core/registries";
 export class ToastsPlug extends BasePlug<ToastsConfig> {
   public static readonly plugName = "toasts";
   public static readonly BUILD = TOASTS_BUILD;
-  public container?: HTMLElement;
   public toast?: Toast;
-  public timeouts = new Map<string, { tid: number; after: number }>();
+  public timeouts = new Map<string, Record<"tid" | "after", number>>();
+  public container?: HTMLElement;
 
   public override mount(): void {
     this.media.container.append((this.container = createEl("div", { className: "tmg-media-toasts-container tmg-media-cover tmg-media-fill tmg-media-no-pointer tmg-media-curve" })));
@@ -39,18 +39,22 @@ export class ToastsPlug extends BasePlug<ToastsConfig> {
     for (const [id, rmdr] of Object.entries(value ?? {})) {
       const entry = this.timeouts.get(id);
       if (entry?.after === rmdr.after) continue;
-      if (entry) clearTimeout(entry.tid), this.timeouts.delete(id);
       if (entry || !rmdr.target) rmdr.target = Date.now() + rmdr.after;
-      const rem = rmdr.target - Date.now();
-      rem <= 0 ? this.trigger(id, rmdr) : this.timeouts.set(id, { tid: setTimeout(() => this.trigger(id), clamp(0, rem, 2147483647), this.signal), after: rmdr.after });
+      this.trigger(id, rmdr, entry);
     }
   }
 
-  protected trigger(id: string, rmdr = this.config.reminders[id]): void {
+  protected trigger(id: string, rmdr = this.config.reminders[id], entry?: Record<"tid" | "after", number>): void {
     if (!rmdr) return;
+    const rem = rmdr.target ? rmdr.target - Date.now() : 0;
+    if (rem > 0) return this.timeout(id, rem, rmdr.after, entry); // rolling timeout
     const { id: _i, message, after, actionId, repeat, ...opts } = rmdr;
-    repeat ? ((rmdr.target = Date.now() + after), this.timeouts.set(id, { tid: setTimeout(() => this.trigger(id), clamp(0, after, 2147483647), this.signal), after })) : (this.timeouts.delete(id), delete this.config.reminders[id]);
+    repeat ? ((rmdr.target = Date.now() + after), this.timeout(id, after)) : (this.timeouts.delete(id), delete this.config.reminders[id]);
     this.ctlr.perform(actionId), this.toast?.(message, { tag: id, renotify: true, ...Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)) });
+  }
+
+  protected timeout(id: string, duration = 0, after = duration, entry = this.timeouts.get(id)): void {
+    clearTimeout(entry?.tid), this.timeouts.set(id, { tid: setTimeout(() => this.trigger(id), clamp(0, duration, 2147483647), this.signal), after });
   }
 
   protected override onDestroy(): void {

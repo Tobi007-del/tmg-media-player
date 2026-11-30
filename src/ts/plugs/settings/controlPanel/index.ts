@@ -69,7 +69,7 @@ export class ControlPanelPlug extends BasePlug<ControlPanelConfig> {
     // Ctlr Config Listeners
     this.ctlr.config.on("settings.controlPanel.timeline.thumb.value", ({ value }) => (this.media.container.dataset.timelineThumb = String(value)), { init: true, signal: this.signal });
     this.ctlr.config.on("settings.controlPanel.progressBar", ({ value }) => this.media.container.classList.toggle("tmg-media-progress-bar", value), { init: true, signal: this.signal });
-    this.ctlr.config.on("settings.controlPanel.bigVisible", ({ value }) => this.media.container.classList.toggle("tmg-media-big-visible", value), { init: true, signal: this.signal });
+    this.ctlr.config.on("settings.controlPanel.showBigBtns", ({ value }) => this.media.container.classList.toggle("tmg-media-big-visible", value), { init: true, signal: this.signal });
     // Utility Injection
     this.draggable?.wire();
     // Post Wiring

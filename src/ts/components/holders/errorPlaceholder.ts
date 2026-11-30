@@ -32,7 +32,7 @@ export class ErrorPlaceholder extends BaseComponent<ErrorPlaceholderConfig, Comp
   }
 
   protected handleClick(): void {
-    this.plug?.reloadTech();
+    this.plug?.reloadMedia();
   }
 
   protected syncUI(): void {

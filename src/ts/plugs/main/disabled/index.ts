@@ -19,7 +19,7 @@ export class DisabledPlug extends BasePlug<DisabledConfig> {
 
   protected handle({ value }: REvent<CtlrConfig, "disabled">): void {
     if (value) {
-      this.ctlr.plug("settings.panel")?.exitMore(), this.ctlr.plug("settings.overlay")?.show();
+      this.ctlr.plug("settings.panel")?.hideMore(), this.ctlr.plug("settings.overlay")?.show();
       silence(() => (this.media.intent.paused = true)), this.ctlr.cancelRAFLoops();
       this.media.container.classList.add("tmg-media-disabled"), this.media.pseudoContainer.classList.add("tmg-media-disabled"); // #TWINING
       this.ctlr.DOM.content?.setAttribute("inert", "");

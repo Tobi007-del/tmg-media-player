@@ -10,7 +10,7 @@ import { type ToastOptions } from "@t007/toast";
 import { REvent } from "sia-reactor";
 import { CtlrConfig } from "@defs/config";
 import { tutorialOpts } from "../toasts";
-import { Action } from "@defs/action";
+import { Action } from "@defs/actions";
 import { IconRegistry, PinRegistry } from "@core/registries";
 import { type VoiceAiPin } from "./ai";
 import { isArr, isDef } from "@utils/obj";
@@ -64,7 +64,7 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
     this.ctlr.config.on("settings.voice.active.value", this.handleActive, { signal: this.signal });
     this.ctlr.config.on("settings.voice.muted", ({ value }) => (value && this.recognition?.abort(), this.start(), this.media.container.classList.toggle("tmg-media-voice-muted", value)), { init: true, signal: this.signal });
     this.ctlr.config.on("settings.voice.ai.feedback.volume", ({ value, oldValue }) => (!value || !oldValue) && this.config.ai.active && this.start(), { signal: this.signal });
-    for (const p of ["settings.voice.routing.strict.value", "devMode"] as const) this.ctlr.config.on(p, this.predict, { signal: this.signal });
+    for (const p of ["settings.voice.routing.requireSubmit.value", "devMode"] as const) this.ctlr.config.on(p, this.predict, { signal: this.signal });
     this.ctlr.config.on("settings.voice.commands.voiceWake", ({ value }) => !this.state.routing && (value.length ? this.start() : (this.config.active.value = false)), { signal: this.signal });
     this.ctlr.config.on("settings.voice.toasts.behavior.value", () => (autoClose(), this.start()), { signal: this.signal });
     this.ctlr.config.on("settings.voice.toasts.quoter", ({ type, value, target: { key } }) => this.view?.update(this.TIDS.QUOTER, type !== "update" ? value : ({ [key]: value } as any)), { signal: this.signal });
@@ -78,6 +78,7 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
     this.ctlr.learn("voicePrevious", { fn: this.previous, keyboard: { phase: "keydown" }, voice: { stage: "pre-route" } }, this.signal);
     this.ctlr.learn("voiceNext", { fn: this.next, keyboard: { phase: "keydown" }, voice: { stage: "pre-route" } }, this.signal);
     this.ctlr.learn("voiceClear", { fn: this.reset, voice: { stage: "pre-route" } }, this.signal);
+    this.ctlr.learn("/", { fn: () => this.input()?.focus(), keyboard: { phase: "keyup" }, system: true, label: "Voice: Focus input", gates: ["voiceFocus"] }, this.signal);
     this.ctlr.flags.wired ? this.syncListener() : this.ctlr.state.wonce("readyState", this.syncListener, { signal: this.signal }); // #HEAVY: waits for !light. If wake word is enabled, start the engine immediately in "sleep" mode
     this.ai?.wire?.(), super.wire();
   }
@@ -145,7 +146,7 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
     for (const act of Object.values(this.ctlr.actions.entries)) {
       const cmd = this.config.commands[act.id];
       if (!cmd?.length || (act.id !== "voiceWake" && !this.config.process.allowCommands) || this.snublist.includes(act.id) || (act.voice?.stage || this.config.process.stage.value) !== stage || (act.id === "voiceWake" && this.state.routing) || act.gates?.some((g) => !this.media.features[g])) continue;
-      if (((act.voice?.match || this.config.process.match.value) === "chunk" ? chunkMatch : blobMatch)(cmd, transcript, this.config.process.accuracy)) return this.ctlr.perform(act.id) && (act.id === "voiceSubmit" || this.view?.success(`Triggered <b>${act.label ?? capitalize(uncamelize(act.id))}</b>`, { id: this.TIDS.QUOTER, icon: true, autoClose: this.config.toasts.quoter.autoClose })), true;
+      if (((act.voice?.match || this.config.process.defaultMatch.value) === "chunk" ? chunkMatch : blobMatch)(cmd, transcript, this.config.process.accuracy)) return this.ctlr.perform(act.id) && (act.id === "voiceSubmit" || this.view?.success(`Triggered <b>${act.label ?? capitalize(uncamelize(act.id))}</b>`, { id: this.TIDS.QUOTER, icon: true, autoClose: this.config.toasts.quoter.autoClose })), true;
     }
     return false;
   }
@@ -176,7 +177,7 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
       }
     } else if (this.execute(transcript, undefined, false)) return true;
     // --- 4. POST-ROUTE STAGE ---
-    return this.trigger(transcript, "post-route"); // ? true : this.ai ? this.ai.process(transcript, isSubmit) : false;
+    return this.trigger(transcript, "post-route"); // ? true : this.ai ? this.ai.process(transcript, isSubmit) : false; → "No!" to Colander
   }
   public parse(transcript: string, path = this.state.ctx, isNav = false, value = getPath(this.ctlr.logicRoot as any, mirror(path, this.ctlr.logicRoot)), type = isArr(value) ? "array" : typeof value): any {
     if (type === "boolean") return isNav && this.config.routing.autoToggles ? !value : chunkMatch(this.config.commands.voiceToggleOn, transcript, this.config.process.accuracy) ? true : chunkMatch(this.config.commands.voiceToggleOff, transcript, this.config.process.accuracy) ? false : null;
@@ -189,7 +190,7 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
   }
   public execute(transcript: string, path = this.state.ctx, isNav = false, isSubmit = false, value = this.parse(transcript, path, isNav), type = isArr(value) ? "array" : typeof value): boolean {
     if (value === null) return false;
-    if ((this.config.routing.strict.value === true || (this.config.routing.strict.value === "auto" && type === "string")) && !isSubmit) return this.input(type === "array" ? value.join(", ") : String(value)), this.view?.update(this.TIDS.QUOTER, { render: transcript || fvalue(value), ...this.getRouterOptions(false) }), true; // auto|strict: Blocks execution for strings only (or everything if true)
+    if ((this.config.routing.requireSubmit.value === true || (this.config.routing.requireSubmit.value === "auto" && type === "string")) && !isSubmit) return this.input(type === "array" ? value.join(", ") : String(value)), this.view?.update(this.TIDS.QUOTER, { render: transcript || fvalue(value), ...this.getRouterOptions(false) }), true; // auto|strict: Blocks execution for strings only (or everything if true)
     return setPath(this.ctlr.logicRoot as any, path as any, value), this.previous(), setTimeout(() => (this.view?.success(`${fpath(path)} -> <code>${fvalue(value)}</code>`, { id: this.TIDS.QUOTER, icon: true, autoClose: this.config.toasts.quoter.autoClose }), this.ctlr.plug("settings.temporal")?.teachBasics()), 200, this.signal), true; // last to render
   }
   public input<I extends HTMLInputElement = HTMLInputElement>(value?: string, selector = clame("input"), input = this.container?.querySelector<I>(selector) ?? null): I | null {
@@ -209,17 +210,17 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
       actions[`<span title='${this.config.ai.active ? "Redo AI changes" : "Go forward"}${formatActionTooltip(this.settings, "voiceNext")}' ${this.media.features.voiceNext ? "" : "disabled"}>›</span>`] = this.next;
     } // actions[`<span title='${this.config.ai.active ? "Reset" : "Clear"} context${formatActionTooltip(this.settings, "voiceClear")}'>×</span>`] = this.reset;
     if (this.ai?.config.active) {
-      const showSubmit = this.media.tech.polyfill("aiStop", isBusy) || this.media.tech.polyfill("voiceSubmit", this.config.routing.strict.value === true || this.config.routing.strict.value === "auto"),
-        submitHtml = isBusy || showSubmit ? `<button type="button" class="tmg-media-voice-input-btn" title='${isBusy ? `Stop ${formatActionTooltip(this.settings, "aiStop")}` : `Submit ${formatActionTooltip(this.settings, "voiceSubmit")}`}' data-action="${isBusy ? "stop" : "submit"}">${isBusy ? "■" : "↳"}</button>` : "",
-        inputHtml = `<div class="tmg-media-voice-input-wrap"><textarea rows="${isBusy ? 1 : 2}" name="voice_prompt" class="tmg-media-voice-input" placeholder="${isBusy ? "Working, Click ■ to stop" : "Ask anything or tell the player what to do"}" ${isBusy ? "disabled" : ""}></textarea>${submitHtml}</div>`;
-      return this.view?.(`${crumbHtml}<div class="tmg-media-voice-content">${isBusy ? `<div class="tmg-media-voice-ai-bubble"><small>${this.ai.state.status}</small></div>` : ""}${inputHtml}</div>`, this.getHelperOptions(actions)), this.input(this.ai.state.prompt || "")?.[this.config.muted ? "focus" : "blur"]();
+      const showSubmit = (this.media.tech.polyfill("voiceFocus", !isBusy), this.media.tech.polyfill("aiStop", isBusy) || this.media.tech.polyfill("voiceSubmit", this.config.routing.requireSubmit.value === true || this.config.routing.requireSubmit.value === "auto")),
+        submitHtml = isBusy || showSubmit ? `<button type="button" class="tmg-media-voice-input-btn" title='${isBusy ? `Stop ${formatActionTooltip(this.settings, "aiStop")}` : `Submit ${formatActionTooltip(this.settings, "voiceSubmit")}`}' data-action="${isBusy ? "stop" : "submit"}">${isBusy ? "■" : "↲"}</button>` : "",
+        inputHtml = `<div class="tmg-media-voice-input-wrap"><textarea rows="${isBusy ? 1 : 2}" name="voice_prompt" class="tmg-media-voice-input" placeholder="${isBusy ? "Working, Click ■ to stop" : `Ask anything or tell me what to do${IS_MOBILE ? "" : " ( / )"}`}" ${isBusy ? "disabled" : ""}></textarea>${submitHtml}</div>`;
+      return this.view?.(`${crumbHtml}<div class="tmg-media-voice-content">${isBusy ? `<div class="tmg-media-voice-ai-bubble"><small>${this.ai.state.status}</small></div>` : ""}${inputHtml}</div>`, this.getHelperOptions(actions)), void this.input(this.ai.state.prompt || ""); // ?.[this.config.muted ? "focus" : "blur"]();
     } else if (this.ctlr.isLogical(this.state.ctx, true)) {
       const value = getPath(this.ctlr.logicRoot, mirror<any>(this.state.ctx, this.ctlr.logicRoot)),
         type = isArr(value) ? "array" : typeof value,
-        showInput = this.config.routing.strict.value === true || type !== "boolean", // (this.config.routing.strict.value === "auto" && type !== "boolean")
-        showSubmit = this.media.tech.polyfill("voiceSubmit", this.config.routing.strict.value === true || (this.config.routing.strict.value === "auto" && type === "string")),
+        showInput = this.media.tech.polyfill("voiceFocus", this.config.routing.requireSubmit.value === true || type !== "boolean"), // (this.config.routing.requireSubmit.value === "auto" && type !== "boolean")
+        showSubmit = this.media.tech.polyfill("voiceSubmit", this.config.routing.requireSubmit.value === true || (this.config.routing.requireSubmit.value === "auto" && type === "string")),
         display = type === "array" ? value.join(", ") : value ?? "",
-        inputHtml = showInput ? `<div class="tmg-media-voice-input-wrap"><input name="voice_value" type="${type === "number" ? "number" : "text"}" class="tmg-media-voice-input" placeholder="${display || (type === "boolean" ? "true" : type === "number" ? "0" : type === "array" ? "value 1, value 2, value 3, ..." : "...text")}"/>${showSubmit ? `<button type="button" title='Submit ${formatActionTooltip(this.settings, "voiceSubmit")}' class="tmg-media-voice-input-btn" data-action="submit">↳</button>` : ""}</div>` : "",
+        inputHtml = showInput ? `<div class="tmg-media-voice-input-wrap"><input name="voice_value" type="${type === "number" ? "number" : "text"}" class="tmg-media-voice-input" placeholder="${display || (type === "boolean" ? "true" : type === "number" ? "0" : type === "array" ? "value 1, value 2, value 3, ..." : "...text")}"/>${showSubmit ? `<button type="button" title='Submit ${formatActionTooltip(this.settings, "voiceSubmit")}' class="tmg-media-voice-input-btn" data-action="submit">↲</button>` : ""}</div>` : "",
         hints = type === "boolean" ? `${(isArr(this.config.commands.voiceToggleOn) ? this.config.commands.voiceToggleOn.slice(0, 2) : [this.config.commands.voiceToggleOn]).map((v) => this.linked(v)).join(", ")} or ${(isArr(this.config.commands.voiceToggleOff) ? this.config.commands.voiceToggleOff.slice(0, 2) : [this.config.commands.voiceToggleOff]).map((v) => this.linked(v)).join(", ")} ${inputHtml}` : type === "number" ? `a number (like ${this.linked("0")}, ${this.linked("50")}):</small> ${inputHtml}` : type === "array" ? `comma-separated values:</small> ${inputHtml}` : `the exact text:</small> ${inputHtml}`;
       return this.view?.(`${crumbHtml}<div class="tmg-media-voice-content">${showInput ? '<small style="font-weight: 500;">' : ""}Try ${this.config.muted ? (showInput ? "typing" : IS_MOBILE ? "tapping" : "clicking") : "saying"} ${hints}</div>`, this.getHelperOptions(actions)), this.input(display)?.[this.config.muted ? "focus" : "blur"]();
     }
@@ -241,8 +242,8 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
     if (rebuild) this.history = ["*", ...path.split(".").reduce<string[]>((a, p) => (a.push(a.length ? `${a[a.length - 1]}.${p}` : p), a), [])];
     return force(() => (this.state.ctx = path), useForce);
   }
-  public clearCtx(direct = this.config.routing.direct): void {
-    (this.history = direct ? ["*", "media", "media.intent"] : ["*"]), this.goTo(direct ? "media.intent" : "*", true);
+  public clearCtx(startOnMedia = this.config.routing.startOnMedia): void {
+    (this.history = startOnMedia ? ["*", "media", "media.intent"] : ["*"]), this.goTo(startOnMedia ? "media.intent" : "*", true);
   }
   protected onCtx(value: string): void {
     if (this.history[this.historyIdx] !== this.state.ctx) {
@@ -254,34 +255,34 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
 
   public linked(text: string, value = text.toLowerCase(), type?: "menu" | "goto", rebuild = false, punc = type || this.config.muted ? "" : '"'): string {
     return `${punc}<u class="tmg-media-voice-link" title='${type ? "Go to" : "Say"} "${value}"' ${type ? `data-${type}` : "data-cmd"}="${value}" ${rebuild ? 'data-rebuild="true"' : ""} tabindex="0" style="cursor:pointer; text-decoration-color: rgb(from var(--tmg-media-brand-${type ? "accent-" : ""}color) r g b / 0.75);">${type || this.config.muted ? text : value}</u>${punc}`;
-  } // `""` is my lil UI Experiment, crafting a standard here :)
+  } // `""` my lil UI Experiment, crafting a standard here :)
   public stayWoke(e: Event): void {
     this.state.routing && this.ctlr.throttle("voiceWaking", () => e.composedPath().some((el) => (el as HTMLElement)?.matches?.(`:is([id="${this.TIDS.ROUTER}"],[id="${this.TIDS.QUOTER}"],[class="tmg-media-captions-container"])`)) && this.snooze(), 500);
   }
   public snooze(): void {
     if (!this.state.routing) return this.ctlr.cancelRAFLoop("voiceSnoozing");
     this.snoozedAt = performance.now();
-    !this.ai?.state.status && !this.ai?.state.speaking ? this.ctlr.RAFLoop("voiceSnoozing", this.snoozeCb, this.signal) : this.ctlr.cancelRAFLoop("voiceSnoozing");
+    !this.ai?.state.status && !this.ai?.state.speaking ? this.ctlr.RAFLoop("voiceSnoozing", this.snoozeLoop, this.signal) : this.ctlr.cancelRAFLoop("voiceSnoozing");
   }
-  protected snoozeCb(): void {
+  protected snoozeLoop(): void {
     const toast = t007.toasts.get(this.TIDS.ROUTER),
       progress = Math.max(0, 1 - (performance.now() - this.snoozedAt) / this.config.routing.timeout);
     if (toast) toast.toastElement.classList.add("progress"), (toast.nprogress = progress);
     if (progress <= 0) this.ctlr.cancelRAFLoop("voiceSnoozing"), (this.config.active.value = "passive");
   }
-  protected handleClick(e: Event, t = e.target as HTMLElement, menu = this.ctlr.plug("settings.panel")?.menu): string | void {
+  protected handleClick(e: Event, t = e.target as HTMLElement): string | void {
     if (!t?.matches?.(clame("link"))) return;
     e.preventDefault(), e.stopPropagation();
     if (t.dataset.goto) return this.config.ai.active && (this.config.ai.active = false), this.goTo(t.dataset.goto, undefined, !!t.dataset.rebuild);
-    if (t.dataset.menu) return menu?.open(), menu?.goTo(t.dataset.menu);
-    this.view?.update(this.TIDS.QUOTER, { render: t.dataset.cmd, ...this.getRouterOptions(false) }); // Instantly update the quoter toast to show they "clicked/said" it
-    this.process(t.dataset.cmd || ""); // Pipe it straight into the processor as if they spoke it!
+    if (t.dataset.menu) return this.ctlr.plug("settings.panel")?.menu?.open(), this.ctlr.plug("settings.panel")?.menu?.goTo(t.dataset.menu);
+    this.view?.update(this.TIDS.QUOTER, { render: t.dataset.cmd, ...this.getRouterOptions(false) }), this.process(t.dataset.cmd || ""); // Pipe it straight into the processor as if they spoke it!
   }
   protected handleInput(e: Event, t = e.target as HTMLInputElement, isClick = e.type === "click", isEnter = e.type === "keydown" && (e as KeyboardEvent).key === "Enter" && !(e as KeyboardEvent).shiftKey): string | void {
     this.stayWoke(e);
-    if (e.type === "input" && t.name === "voice_prompt") return this.ai?.draft(t.value);
-    if (!t?.tagName || !((isEnter && t.matches(clame("input"))) || (isClick && t.matches(clame("input-btn"))))) return;
-    e.preventDefault(), e.stopPropagation(), !this.ai?.config.active ? this.submit(t.value ?? this.input()?.value, !t.closest(clame("input-wrap"))) : t.dataset.action === "stop" ? this.ai?.stop() : this.ai.submit(this.input()?.value);
+    if (!t?.tagName || (e.type === "input" && t.name === "voice_prompt")) return t.tagName && this.ai?.draft(t.value);
+    if (e.type === "keydown" && (e as KeyboardEvent).key === "Escape" && t.matches(clame("input"))) return t.blur();
+    if ((isEnter && t.matches(clame("input"))) || (isClick && t.matches(clame("input-btn")))) !this.ai?.config.active ? this.submit(t.value ?? this.input()?.value, !t.closest(clame("input-wrap"))) : t.dataset.action === "stop" ? this.ai?.stop() : this.ai.submit(this.input()?.value);
+    else if (isEnter && t.matches(clame("link"))) this.handleClick(e);
   }
 
   protected getHelperOptions(actions?: ToastOptions["actions"]): ToastOptions {
@@ -341,6 +342,7 @@ declare module "@defs/contract" {
     voicePrevious: boolean;
     voiceNext: boolean;
     voiceClear: boolean;
+    voiceFocus: boolean;
     voiceSubmit: boolean;
   }
 }

@@ -7,6 +7,7 @@ export * from "@tools/runtime";
 export * as techs from "./super/techs";
 export * as plugs from "./super/plugs";
 export * as comps from "./super/components";
+export * as menus from "./super/menus";
 export * as consts from "./super/consts";
 export * as utils from "./super/utils";
 

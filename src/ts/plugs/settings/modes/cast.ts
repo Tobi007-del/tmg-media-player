@@ -113,7 +113,7 @@ export class ModesCastPin extends BasePin<ModesPlug, ModesCastConfig, ModesCastS
       request = new chrome.cast.media.LoadRequest(new chrome.cast.media.MediaInfo(this.media.state.src, getMimeTypeFromExtension(this.media.state.src)));
     if (textEl) textEl.textContent = `Casting to ${session.getCastDevice().friendlyName || "External display"}`;
     await session.loadMedia(((request.currentTime = this.media.state.currentTime), request));
-    this.media.container.classList.add("tmg-media-cast"), this.ctlr.log(`${this.ctlr.config.id} Casting -> ${this.media}`); // dev
+    this.media.container.classList.add("tmg-media-cast"), this.ctlr.log(`${this.ctlr.config.id} Casting → ${this.media}`); // dev
     this.media.state.cast = true;
   } // #STANDALONE: needs scoped behavior
 

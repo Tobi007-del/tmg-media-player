@@ -1,7 +1,7 @@
 import { DeepPartial } from "sia-reactor";
 import { KeysConfig } from "./types";
 import { KEYS_BLOCKS } from "@t007/utils";
-import { ACTIONS_DICT } from "@consts/actions";
+import { ACTION_DICT } from "@consts/actions";
 
 export const KEYS_SHORTCUTS: Record<string, string | string[]> = {
   previous: "Shift+p",
@@ -23,8 +23,8 @@ export const KEYS_SHORTCUTS: Record<string, string | string[]> = {
   playbackRateDown: "<",
   timeStepFwd: ".",
   timeStepBwd: ",",
-  timeFormat: "z",
-  timeMode: "q",
+  timeFormat: ":",
+  timeMode: ";",
   capture: "s", // screenshot
   objectFit: "a",
   pictureInPicture: "i",
@@ -35,7 +35,6 @@ export const KEYS_SHORTCUTS: Record<string, string | string[]> = {
   captionsFontSizeDown: ["-", "_"],
   captionsFontFamily: "u",
   captionsFontWeight: "g", // g in weight or gravity
-  captionsFontVariant: "v",
   captionsFontOpacity: "o",
   captionsBackgroundOpacity: "b",
   captionsWindowOpacity: "w",
@@ -47,10 +46,10 @@ export const KEYS_SHORTCUTS: Record<string, string | string[]> = {
   escape: "Escape",
   skipAd: "x", // like pushing an "x" button
   temporalUndo: ["Ctrl+z", "Cmd+z"],
-  temporalRedo: ["Ctrl+y", "Ctrl+Shift+z", "Cmd+Shift+z"], // "Cmd+y" -> history
-  voiceWake: "Shift+v",
-  voiceQuit: "Shift+q",
-  voiceSleep: "Shift+z", // zz
+  temporalRedo: ["Ctrl+y", "Ctrl+Shift+z", "Cmd+Shift+z"], // "Cmd+y" → history
+  voiceWake: "v", // "voice", I guess
+  voiceQuit: "q",
+  voiceSleep: "z", // zz
   voiceMute: "Shift+m",
   voicePrevious: ["Ctrl+[", "Cmd+["],
   voiceNext: ["Ctrl+]", "Cmd+]"],
@@ -58,11 +57,11 @@ export const KEYS_SHORTCUTS: Record<string, string | string[]> = {
   ai: "Shift+i",
   aiStop: "Shift+s",
 };
-for (const k of Object.keys(ACTIONS_DICT)) KEYS_SHORTCUTS[k] ??= ""; // UX boost
+for (const k of Object.keys(ACTION_DICT)) KEYS_SHORTCUTS[k] ??= ""; // UX boost
 
 export const KEYS_OVERIDES = ["Space", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End"];
 
-export const KEYS_WHITELIST = ["Space", "Escape", "ArrowLeft", "ArrowRight", "1", "2", "3", "4", "5", "6", "7", "8", "9"]; // "ArrowUp", "ArrowDown", "Enter", "Home", "End", "0",
+export const KEYS_WHITELIST = ["Space", "Escape", "ArrowLeft", "ArrowRight"]; // "ArrowUp", "ArrowDown", "Enter", "Home", "End", "0",
 
 export const KEYS_MODS_ACTIONS = ["timeSkip", "volume", "brightness", "playbackRate", "captionsFontSize"] as const; // numerical values
 
@@ -83,7 +82,7 @@ export const KEYS_BUILD: DeepPartial<KeysConfig> = {
     playbackRate: { ctrl: 1 }, // ">|<" has shift
     captionsFontSize: {},
   },
-  phase: {
+  defaultPhase: {
     value: "keyup",
     options: [
       { value: "", display: "Default" },

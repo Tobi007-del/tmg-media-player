@@ -117,9 +117,6 @@
   overflow: auto hidden;
   scrollbar-width: none;
 }
-:is(.tmg-media-side-controls-wrapper, .tmg-media-big-controls-wrapper, .tmg-media-meta-text)::-webkit-scrollbar {
-  display: none;
-}
 .tmg-media-big-controls-wrapper-cover,
 .tmg-media-buffer,
 .tmg-media-captions-btn::after {

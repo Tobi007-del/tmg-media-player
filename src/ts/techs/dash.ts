@@ -22,7 +22,6 @@ export class DashTech extends HTML5Tech {
     return MSE_ENABLED && DASH_EXTENSIONS.test(src);
   }
   public host: DashMediaPlayer | null = null;
-  public hostSrc: string | null = null;
   protected readonly isAlien: boolean = true;
   constructor(ctlr: Controller, features?: MediaFeatures) {
     const isVid = ctlr.media.type === "video";
@@ -45,14 +44,12 @@ export class DashTech extends HTML5Tech {
       const DASHJS = ((window as any).dashjs ?? (await loadResource(window.TMG_DASH_JS_SRC!, "script"), (window as any).dashjs)) as typeof dashjs;
       if (!this.signal || this.signal.aborted) return; // src may have changed during the `await`
       if (!DASHJS?.supportsMediaSource()) return this.ctlr.notice("DASH is not supported in this browser", "error", null);
-      const truth = this.config[this.ctlr.gospel];
-      this.hostSrc = src;
       this.host = DASHJS.MediaPlayer().create() as DashMediaPlayer;
       if (this.config.type === "audio") this.host.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: false } }, trackSwitchMode: { audio: "alwaysReplace", video: "alwaysReplace" }, buffer: { fastSwitchEnabled: true } } }); // DASH.js to replace the audio to avoid buffer finish delays
       // Status & State (Bulk Wiring)
       this.host.on(DASHJS.MediaPlayer.events.STREAM_INITIALIZED, () => {
         this.config.status.isLive = this.host!.isDynamic();
-        const autoSwitch = (this.host!.getSettings() as any).streaming?.abr?.autoSwitchBitrate;
+        const autoSwitch = this.host!.getSettings().streaming?.abr?.autoSwitchBitrate;
         this.config.state.autoLevel = isBool(autoSwitch) ? autoSwitch : autoSwitch?.video ?? true; // Fallback logic for v3 vs v4+ API shapes
         for (const t of ["text", "audio", "video"] as const) this.config.status[`${t}Tracks`] = inert(this.host!.getTracksFor(t));
         this.config.status.levels = inert(this.host!.getBitrateInfoListFor("video"));
@@ -65,7 +62,7 @@ export class DashTech extends HTML5Tech {
       this.host.on(DASHJS.MediaPlayer.events.QUALITY_CHANGE_RENDERED, (ev: any) => ev.mediaType === "video" && (this.config.state.currentLevel = ev.newQuality ?? ev.index)); // v4+ uses newQuality, v3 uses index
       this.host.on(DASHJS.MediaPlayer.events.FRAGMENT_LOADING_COMPLETED, (ev) => this.ctlr.throttle("dashBandWidth", () => ev.request?.mediaType === "video" && (this.config.status.bandwidth = Math.round(this.host!.getAverageThroughput("video") * 1000)), 2000)); // kbps to bps
       this.host.on(DASHJS.MediaPlayer.events.EVENT_MODE_ON_RECEIVE, (ev: any) => {
-        if (!this.config.settings.metadata.allowMediaOverride) return;
+        if (!this.config.settings.metadata.allowMediaFallback) return;
         if (!ev.schemeIdUri?.includes("chapter") && !ev.schemeIdUri?.includes("title")) return;
         const chapters = this.config.settings.metadata.chapterInfo;
         if (chapters.find((c) => c.startTime === ev.presentationTime)) return;
@@ -82,7 +79,7 @@ export class DashTech extends HTML5Tech {
         ev.error === "mediasource" && this.handleHostError(ev);
       });
       this.config.settings.protection && this.host.setProtectionData(this.config.settings.protection);
-      this.host.initialize(this.el, src, truth.autoplay || !truth.paused, truth.currentTime);
+      this.host.initialize(this.el, src, this.config[this.ctlr.gospel].autoplay || !this.config[this.ctlr.gospel].paused, this.settings.time.start || undefined);
     } catch (err: any) {
       this.handleHostError(err, true);
     }
@@ -107,7 +104,7 @@ export class DashTech extends HTML5Tech {
   // ===========================================================================
   protected override handleSrcIntent(e: REvent<CtlrMedia, "intent.src">): void {
     if (e.resolved) return;
-    !isSameURL(this.hostSrc, e.value) && this.initHost(e.value);
+    if (!isSameURL(this.hostSrc, e.value)) this.flush(), this.initHost((this.hostSrc = e.value));
     e.resolve(this.name);
   }
   protected handleCurrentLevelIntent(e: REvent<CtlrMedia, "intent.currentLevel">): void {

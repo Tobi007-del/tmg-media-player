@@ -92,7 +92,7 @@
 /* theme variables */
 :where(:root, .tmg-host-container) {
   --tmg-media-text-color: var(--tmg-media-theme-accent-color);
-  --tmg-media-brand-color: #e26e02; /* Okpala Chisom Goodnews -> Tastey */
+  --tmg-media-brand-color: #e26e02; /* Okpala Chisom Goodnews → Tastey */
   --tmg-media-brand-accent-color: hsl(from var(--tmg-media-brand-color) calc(h - 25) s calc(l + 12.5));
   --tmg-media-brand-inverse-color: rgb(from var(--tmg-media-brand-color) calc(255 - r) calc(255 - g) calc(255 - b));
   --tmg-media-complement-color: rgb(from var(--tmg-media-theme-inverse-color) r g b / 0.3);
@@ -147,10 +147,13 @@
   --tmg-media-buffer-color: currentColor;
   --tmg-media-buffer-base-color: var(--tmg-media-theme-inverse-accent-color);
   --tmg-media-notifier-color: rgb(from var(--tmg-media-theme-inverse-color) r g b / 0.6);
+  --tmg-media-live-pulse-color: red;
+  --tmg-media-dead-pulse-color: #757575;
   --tmg-media-voice-pulse-color: var(--tmg-media-control-active-color);
 }
 :is(:root, .tmg-host-container) {
   --tmg-media-current-control-color: var(--tmg-media-control-color);
+  --tmg-media-current-pulse-color: var(--tmg-media-dead-pulse-color);
 }
 /* extra variables */
 :where(:root, .tmg-host-container) {

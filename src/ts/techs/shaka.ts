@@ -25,7 +25,6 @@ export class ShakaTech extends HTML5Tech {
     return MSE_ENABLED && (DASH_EXTENSIONS.test(src) || HLS_EXTENSIONS.test(src));
   }
   public host: shaka.Player | null = null;
-  public hostSrc: string | null = null;
   protected readonly isAlien: boolean = true;
   constructor(ctlr: Controller, features?: MediaFeatures) {
     const isVid = ctlr.media.type === "video";
@@ -43,13 +42,12 @@ export class ShakaTech extends HTML5Tech {
   // --- API Injection ---
   protected async initHost(src = ""): Promise<void> {
     try {
-      if (this.host) return this.config.settings.protection && this.host.configure({ drm: this.config.settings.protection }), this.host.load((this.hostSrc = src), this.config[this.ctlr.gospel].currentTime);
+      if (this.host) return this.config.settings.protection && this.host.configure({ drm: this.config.settings.protection }), this.host.load(src, this.settings.time.start || undefined);
       // Setup & Compatibility
       const SHAKA = (window as any).shaka ?? (await loadResource(window.TMG_SHAKA_JS_SRC!, "script"), (window as any).shaka);
       if (!this.signal || this.signal.aborted) return; // src may have changed during the `await`
       if (!SHAKA.Player.isBrowserSupported()) return this.ctlr.notice("Shaka Player is not supported in this browser", "error", null);
       SHAKA.polyfill.installAll(); // Mandatory Shaka architecture step
-      this.hostSrc = src;
       this.host = new SHAKA.Player();
       // Status & State (Bulk Wiring)
       this.host.addEventListener("trackschanged", () => {
@@ -61,7 +59,7 @@ export class ShakaTech extends HTML5Tech {
         this.config.status.videoTracks = inert([...vMap.values()]);
         this.config.status.levels = inert([...lMap.values()].sort((a: any, b: any) => (b.height !== a.height ? a.height - b.height : a.bandwidth - b.bandwidth))); // ascending, mimicks other libs
         if (this.config.status.hostReady) for (const T of ["TextTrack", "AudioTrack", "VideoTrack", "Level"] as const) silence(() => (this.config.intent[`current${T}`] = this.config.intent[`current${T}`])), this.config.tick(`intent.current${T}`), T === "TextTrack" && silence(() => (this.config.intent.textVisible = this.config.intent.textVisible)); // #RE-TRIGGER: sync intent resolution
-        if (!this.config.settings.metadata.allowMediaOverride) return;
+        if (!this.config.settings.metadata.allowMediaFallback) return;
         const chapters = this.host.getChapters(this.config.status.textTracks[this.config.state.currentTextTrack]?.language || this.config.status.audioTracks[this.config.state.currentAudioTrack]?.language || "en");
         if (chapters.length) this.config.settings.metadata.chapterInfo = inert(chapters.map((ch: any) => ({ title: ch.title, startTime: ch.startTime })));
       });
@@ -70,7 +68,7 @@ export class ShakaTech extends HTML5Tech {
       // this.host.addEventListener("texttrackvisibility", () => (this.config.state.textVisible = this.host.isTextTrackVisible())); // #SKIPPED: not uptight enough
       this.host.addEventListener("error", (ev: any) => this.handleHostError(ev.detail));
       await this.host.attach(this.el), this.config.settings.protection && this.host.configure({ drm: this.config.settings.protection });
-      await this.host.load(src, this.config[this.ctlr.gospel].currentTime), (this.config.status.hostReady = true), this.syncCurrentStats();
+      await this.host.load(src, this.settings.time.start || undefined), (this.config.status.hostReady = true), this.syncCurrentStats();
     } catch (err: any) {
       this.handleHostError(err, true);
     }
@@ -98,7 +96,7 @@ export class ShakaTech extends HTML5Tech {
   // ===========================================================================
   protected override handleSrcIntent(e: REvent<CtlrMedia, "intent.src">): void {
     if (e.resolved) return;
-    !isSameURL(this.hostSrc, e.value) && this.initHost(e.value);
+    if (!isSameURL(this.hostSrc, e.value)) this.flush(), this.initHost((this.hostSrc = e.value));
     e.resolve(this.name);
   }
   protected handleCurrentLevelIntent(e: REvent<CtlrMedia, "intent.currentLevel">): void {
@@ -116,9 +114,9 @@ export class ShakaTech extends HTML5Tech {
     this.ctlr.when("hostReady", e, () => this.useAutoLevel(e.value));
     e.resolve(this.name);
   }
-  protected useAutoLevel(value = false): void {
+  protected useAutoLevel(value = false, write = true): void {
     this.host.configure({ abr: { enabled: value } });
-    this.config.state.autoLevel = value;
+    if (write) this.config.state.autoLevel = value;
   }
   protected handleCurrentHostTrackIntent(e: REvent<CtlrMedia, `intent.current${TrackType}Track`>, type: Lowercase<TrackType>): void {
     if (e.resolved) return;
@@ -131,8 +129,7 @@ export class ShakaTech extends HTML5Tech {
           keepsAlt = type === "audio" ? vVR === active?.videoRoles?.join() : v.language === active?.language && vAR === active?.audioRoles?.join(); // 2. Preserve the OTHER constraint (If changing audio, lock video. If changing video, lock audio)
         return mtchsTgt && keepsAlt && (this.config.state.autoLevel || v.height === active?.height); // 3. STRICTLY PRESERVE RESOLUTION (If ABR is OFF, it must match current height)
       }); // primal behavior, this is no joke; more like a "dance".
-      const auto = this.config[this.ctlr.gospel].autoLevel;
-      auto && this.host.configure({ abr: { enabled: false } }), this.host.selectVariantTrack(match || target, true), auto && this.host.configure({ abr: { enabled: true } }); // Fire the weapon safely so Shaka doesn't guess
+      this.useAutoLevel(false, false), this.host.selectVariantTrack(match || target, true), this.config[this.ctlr.gospel].autoLevel && this.useAutoLevel(true, false); // Fire the weapon safely so Shaka doesn't guess
     });
     e.resolve(this.name);
   }

@@ -27,7 +27,7 @@ export interface Metadata extends MediaMetadata {
   artwork: Array<Artwork>;
   chapterInfo: Array<ChapterInfo>;
   links: Record<"title" | "artist" | "profile", string>; // | "album"
-  allowMediaOverride: boolean; // Lets YouTube/Vimeo/Parsers inject data
+  allowMediaFallback: boolean; // Lets YouTube/Vimeo/Parsers fill missing metadata
 }
 
 export interface Artwork {

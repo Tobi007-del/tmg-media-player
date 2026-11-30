@@ -7,7 +7,7 @@ import { assignEl } from "@utils/dom";
 import { capitalize } from "@utils/str";
 import { setTimeout } from "@utils/fn";
 import { IS_MOBILE } from "@utils/env";
-import { IconRegistry, MenuRegistry } from "@core/registries";
+import { MenuRegistry } from "@core/registries";
 import { isStr } from "@utils/obj";
 
 export class SkeletonPlug extends BasePlug<SkeletonConfig> {
@@ -37,40 +37,22 @@ export class SkeletonPlug extends BasePlug<SkeletonConfig> {
     this.media.on("state.paused", this.handlePaused, { init: this.ctlr.flags.wired, signal: this.signal });
     // this.media.on("intent.paused", this.handlePaused, { signal: this.signal }); // #APPRENTICE: folklore embodiment
     this.media.on("state.poster", ({ value }) => (this.settings.css.currentPosterUrl = `url(${value})`), { signal: this.signal });
+    this.media.on("state.live", ({ value }) => this.media.container.classList.toggle("tmg-media-live", value), { init: true, signal: this.signal }); // #BLIND SPOT: numb reactive edge case
     this.media.on("status.ended", ({ value }) => this.media.container.classList.toggle("tmg-media-replay", value), { init: this.ctlr.flags.wired, signal: this.signal });
+    this.media.on("status.isLive", ({ value }) => this.media.container.classList.toggle("tmg-media-is-live", value), { init: true, signal: this.signal }); // #BLIND SPOT: numb reactive edge case
     this.media.on("status.waiting", ({ value }) => this.media.container.classList.toggle("tmg-media-buffering", value), { init: this.ctlr.flags.wired, signal: this.signal });
     this.media.on("status.loadedMetadata", this.handleLoadedMetadataStatus, { init: this.ctlr.flags.wired, signal: this.signal });
     // ---- State --------
-    this.ctlr.state.on("readyState", () => (this.media.container.dataset.readyTier = "x".repeat(this.ctlr.state.readyState)), { init: this.ctlr.flags.wired, signal: this.signal });
+    this.ctlr.state.on("readyState", ({ value }) => (this.media.container.dataset.readyTier = "x".repeat(value)), { init: true, signal: this.signal });
     // Post Wiring
     super.wire();
   }
 
   protected injectInterface(): void {
-    !this.ctlr.queryDOM(".tmg-media-content-wrapper") &&
-      this.media.container.insertAdjacentHTML(
-        "beforeend",
-        `<div class="tmg-media-content-wrapper">
-          <div class="tmg-media-content tmg-media-fill tmg-media-curve tmg-media-flex-center">
-            <div class="tmg-media-controls-container tmg-media-fill">
-              <div class="tmg-media-curtain tmg-media-no-pointer tmg-media-top-curtain"></div><div class="tmg-media-curtain tmg-media-no-pointer tmg-media-bottom-curtain"></div><div class="tmg-media-curtain tmg-media-no-pointer tmg-media-cover-curtain"></div>
-            </div>
-          </div>
-          <div class="tmg-media-settings tmg-media-cover tmg-media-fill tmg-media-curve" inert>
-            <div class="tmg-media-settings-content tmg-media-fill">
-              <div class="tmg-media-settings-top-panel"><button type="button" class="tmg-media-settings-close-btn">${IconRegistry.get("returnBack")}<span>Close Settings</span></button></div>
-              <div class="tmg-media-settings-bottom-panel"><p>Choose Your Color Palette</p></div>
-            </div>
-          </div>
-        </div>`
-      );
+    !this.ctlr.queryDOM(".tmg-media-content-wrapper") && this.media.container.insertAdjacentHTML("beforeend", `<div class="tmg-media-content-wrapper"><div class="tmg-media-content tmg-media-fill tmg-media-curve tmg-media-flex-center"><div class="tmg-media-controls-container tmg-media-fill"> <div class="tmg-media-curtain tmg-media-no-pointer tmg-media-top-curtain"></div><div class="tmg-media-curtain tmg-media-no-pointer tmg-media-bottom-curtain"></div><div class="tmg-media-curtain tmg-media-no-pointer tmg-media-cover-curtain"></div></div></div></div>`);
     this.ctlr.DOM.contentWrapper = this.ctlr.queryDOM(".tmg-media-content-wrapper");
     this.ctlr.DOM.content = this.ctlr.queryDOM(".tmg-media-content");
     this.ctlr.DOM.controlsContainer = this.ctlr.queryDOM(".tmg-media-controls-container");
-    this.ctlr.DOM.settings = this.ctlr.queryDOM(".tmg-media-settings");
-    this.ctlr.DOM.settingsContent = this.ctlr.queryDOM(".tmg-media-settings-content");
-    this.ctlr.DOM.settingsTopPanel = this.ctlr.queryDOM(".tmg-media-settings-top-panel");
-    this.ctlr.DOM.settingsBottomPanel = this.ctlr.queryDOM(".tmg-media-settings-bottom-panel");
   }
 
   protected handlePaused({ value, resolved, rejectable }: REvent<CtlrMedia, "state.paused" | "intent.paused">): void {
@@ -79,10 +61,9 @@ export class SkeletonPlug extends BasePlug<SkeletonConfig> {
     this.media.container.classList.toggle("tmg-media-paused", value);
   }
 
-  protected handleLoadedMetadataStatus({ value }: REvent<CtlrMedia, "status.loadedMetadata">): void {
-    if (!value) return this.media.pseudoElement.removeAttribute("src");
-    this.media.pseudoElement.src = this.media.element.currentSrc;
+  protected handleLoadedMetadataStatus({ value }: REvent<CtlrMedia, "status.loadedMetadata">, src = this.media.element.currentSrc): void {
     this.media.pseudoElement.crossOrigin = this.media.element.crossOrigin;
+    value && src && this.ctlr.isNativeTech ? (this.media.pseudoElement.src = src) : this.media.pseudoElement.removeAttribute("src");
   }
 
   public enterPseudoMode(): void {
@@ -102,7 +83,7 @@ export class SkeletonPlug extends BasePlug<SkeletonConfig> {
   }
 
   protected registerMenu(): void {
-    setTimeout(() => super.registerMenu(), 0, this.signal), this.ctlr.plug("settings.panel")?.menu.registerFirst(MenuRegistry.get("actions")?.(this.ctlr));
+    setTimeout(() => super.registerMenu(), 0, this.signal), this.ctlr.plug("settings.panel")?.menu?.registerFirst(MenuRegistry.get("actions")?.(this.ctlr));
   }
 }
 
@@ -117,10 +98,6 @@ declare module "@defs/registries" {
     contentWrapper?: HTMLDivElement | null;
     content?: HTMLDivElement | null;
     controlsContainer?: HTMLDivElement | null;
-    settings?: HTMLDivElement | null;
-    settingsContent?: HTMLDivElement | null;
-    settingsTopPanel?: HTMLDivElement | null;
-    settingsBottomPanel?: HTMLDivElement | null;
   }
 }
 

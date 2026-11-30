@@ -1,12 +1,14 @@
-import type { SettingsMenuConfig } from "./menu/types";
+export interface PanelMenuConfig {
+  showMore: boolean;
+  actionable: boolean;
+  blacklist: string[];
+}
 
 export interface PanelConfig {
+  menu: PanelMenuConfig;
   autoPause: boolean;
-  menu: SettingsMenuConfig;
 }
 
 export interface PanelState {
   moreOpen: boolean;
 }
-
-export type * from "./menu/types";

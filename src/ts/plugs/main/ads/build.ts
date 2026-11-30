@@ -1,6 +1,7 @@
 import { DeepPartial } from "sia-reactor";
 import type { AdRoll, AdsConfig } from "./types";
-import { MEDIA_ITEM_BUILD } from "@consts/media";
+import { MEDIA_SETTINGS_BUILD, MEDIA_STATE_BUILD } from "@consts/media";
+import { deepClone } from "sia-reactor/utils";
 
 export const AD_ROLL_FORMATTED: unique symbol = Symbol.for("TMG_MEDIA_AD_ROLL_FORMATTED");
 
@@ -20,14 +21,14 @@ export const AD_ROLL_BUILD: DeepPartial<AdRoll> = {
   played: false,
   media: {
     intent: {
-      poster: MEDIA_ITEM_BUILD.intent!.poster,
-      tracks: MEDIA_ITEM_BUILD.intent!.tracks,
+      poster: MEDIA_STATE_BUILD.poster,
+      tracks: MEDIA_STATE_BUILD.tracks,
     },
     status: {
       adPoints: [],
     },
     settings: {
-      metadata: MEDIA_ITEM_BUILD.settings!.metadata as any,
+      metadata: deepClone(MEDIA_SETTINGS_BUILD.metadata as any),
     },
   },
   toasts: {

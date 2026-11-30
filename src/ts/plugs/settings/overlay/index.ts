@@ -37,7 +37,7 @@ export class OverlayPlug extends BasePlug<OverlayConfig, OverlayState> {
 
   public delay(): void {
     clearTimeout(this.overlayDelayId);
-    if (this.canHide()) this.overlayDelayId = setTimeout(this.hide, this.config.delay, this.signal);
+    if (this.canHide()) this.overlayDelayId = setTimeout(this.hide, this.config.autoHide, this.signal);
   }
 
   public hide(manner?: "force"): void {

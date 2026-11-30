@@ -1,4 +1,4 @@
-import type { Action } from "@defs/action";
+import type { Action } from "@defs/actions";
 
 export interface GestureGeneralConfig {
   click: Action["id"] | false;

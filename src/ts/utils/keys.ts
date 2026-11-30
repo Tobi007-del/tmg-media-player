@@ -1,7 +1,7 @@
 import { cleanKeyCombo, isArr } from "@t007/utils";
 import { isObj } from "@utils/obj";
 import type { Settings } from "@defs/config";
-import { Action } from "@defs/action";
+import { Action } from "@defs/actions";
 
 export { type KeysSettings, type KeyStruct, parseKeyCombo, stringifyKeyEvent, cleanKeyCombo, matchKeys, getTermsForKey, keyEventAllowed, formatKeyShortcutsTooltip, parseForARIAKS } from "@t007/utils";
 

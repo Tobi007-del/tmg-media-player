@@ -70,8 +70,8 @@ export class KeysPlug extends BasePlug<KeysConfig> {
     return this.ctlr.flags.wired && this.ctlr.state.mediaIntersecting && !this.ctlr.config.disabled && !this.config.disabled && !this.media.state.locked;
   }
 
-  protected getHook(phase: KeyPhase = this.config.phase.value, action: string, entry = this.ctlr.actions.entries[action]): string | undefined {
-    return (entry?.keyboard?.phase || this.config.phase.value) === phase ? action : undefined;
+  protected getHook(phase: KeyPhase = this.config.defaultPhase.value, action: string, entry = this.ctlr.actions.entries[action]): string | undefined {
+    return (entry?.keyboard?.phase || this.config.defaultPhase.value) === phase ? action : undefined;
   }
   public getMod(e: KeyboardEvent): KeyMod {
     return this.config.mods.disabled ? "" : e.ctrlKey || e.metaKey ? "ctrl" : e.altKey ? "alt" : e.shiftKey ? "shift" : "";

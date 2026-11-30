@@ -6,6 +6,7 @@ import { MenuRegistry } from "@core/registries";
 import { CtlrMedia } from "@defs/contract";
 import { REvent } from "sia-reactor";
 import { Controller } from "@core/controller";
+import { isSameURL } from "@utils/str";
 
 export class AmbiencePlug extends BasePlug<AmbienceConfig, AmbienceState> {
   public static readonly plugName = "ambience";
@@ -13,9 +14,6 @@ export class AmbiencePlug extends BasePlug<AmbienceConfig, AmbienceState> {
   public wrapper!: HTMLDivElement;
   public canvas!: HTMLCanvasElement;
   public ctx!: CanvasRenderingContext2D | null;
-  public get canPulse(): boolean {
-    return this.ctlr.isNativeEl && this.media.type !== "audio";
-  }
 
   constructor(ctlr: Controller, config = ctlr.settings.ambience) {
     super(ctlr, config, { snubbingAmbience: false });
@@ -70,7 +68,7 @@ export class AmbiencePlug extends BasePlug<AmbienceConfig, AmbienceState> {
     try {
       if (usePoster) {
         const seq = ++this.posterSeq,
-          img = this.posterImg && this.posterImg.src === this.media.state.poster ? this.ctx.drawImage(this.posterImg, 0, 0, this.canvas.width, this.canvas.height) : (this.posterImg = createEl("img", { crossOrigin: "anonymous", src: this.media.state.poster, onload: () => seq === this.posterSeq && this.ctx?.drawImage(img as HTMLImageElement, 0, 0, this.canvas.width, this.canvas.height) }));
+          img = this.posterImg?.naturalWidth && isSameURL(this.posterImg.src, this.media.state.poster) ? this.ctx.drawImage(this.posterImg, 0, 0, this.canvas.width, this.canvas.height) : (this.posterImg = createEl("img", { crossOrigin: "anonymous", src: this.media.state.poster, onload: () => seq === this.posterSeq && this.ctx?.drawImage(img as HTMLImageElement, 0, 0, this.canvas.width, this.canvas.height) }));
       } else if (!this.ctlr.isNativeEl || this.media.element.readyState < 1) return;
       else this.ctx.drawImage(this.media.element as HTMLVideoElement, 0, 0, this.canvas.width, this.canvas.height);
     } catch (e) {
@@ -84,13 +82,18 @@ export class AmbiencePlug extends BasePlug<AmbienceConfig, AmbienceState> {
     const ar = this.ctlr.state.dimensions.container.width / this.ctlr.state.dimensions.container.height;
     if (ar >= 1) (this.canvas.width = 4), (this.canvas.height = Math.max(2, Math.round(4 / ar)));
     else (this.canvas.height = 4), (this.canvas.width = Math.max(2, Math.round(4 * ar)));
-    this.syncGlow();
+    this.syncGlow(undefined, true);
   }
   protected syncDisplay(show: boolean): void {
-    (this.canvas.style.display = !show ? "none" : "block"), show && this.media.status.readyState && this.syncGlow();
+    this.canvas.style.display = !show ? "none" : "block";
+    show && this.media.status.readyState && this.syncGlow(undefined, true);
   }
   protected syncFilter(): void {
     this.canvas.style.opacity = String(this.config.opacity);
+  }
+
+  public get canPulse(): boolean {
+    return this.ctlr.isNativeEl && this.media.type !== "audio";
   }
 
   public syncFeatures(): void {
@@ -98,7 +101,7 @@ export class AmbiencePlug extends BasePlug<AmbienceConfig, AmbienceState> {
   }
 
   protected override registerMenu(): void {
-    this.ctlr.plug("settings.panel")?.menu.registerFirst(MenuRegistry.get("settings.ambience")?.(this));
+    this.ctlr.plug("settings.panel")?.menu?.registerFirst(MenuRegistry.get("settings.ambience")?.(this));
   }
 }
 

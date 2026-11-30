@@ -56,7 +56,7 @@ export class VoiceAiPin extends BasePin<VoicePlug, VoiceAiConfig, VoiceAiState> 
     // ----- Listeners
     this.state.on("speech", this.text, { signal: this.signal });
     this.state.on("status", this.plug.predict, { signal: this.signal });
-    this.state.on("prompt", (e) => (e.temporal || !e.silent) && this.plug.predict(), { signal: this.signal }); // this.module.state.on("currentFrame", this.plug.predict, { signal: this.signal });
+    this.state.on("prompt", ({ silent, temporal }) => (temporal || !silent) && this.plug.predict(), { signal: this.signal }); // this.module.state.on("currentFrame", this.plug.predict, { signal: this.signal });
     this.state.on("speaking", ({ value }) => this.media.container.classList.toggle("tmg-media-ai-speaking", value), { signal: this.signal });
     // Ctlr Media Watchers
     this.media.watch("tech", () => this.media.tech.polyfill("ai", true), { init: true, signal: this.signal });
@@ -89,10 +89,10 @@ export class VoiceAiPin extends BasePin<VoicePlug, VoiceAiConfig, VoiceAiState> 
     } // no infinite loop
     if (!signal.aborted && this.qStart != null) this.prune(this.qStart), (this.qStart = null);
   }
-  public process(transcript: string, isSubmit = false, strict = this.plug.config.routing.strict.value): boolean {
-    if (!transcript || (this.state.status && strict !== false)) return false;
+  public process(transcript: string, isSubmit = false, requireSubmit = this.plug.config.routing.requireSubmit.value): boolean {
+    if (!transcript || (this.state.status && requireSubmit !== false)) return false;
     this.plug.input(this.draft(transcript), '[name="voice_prompt"]');
-    return (strict === true || (strict === "auto" && !isSubmit)) && !isSubmit ? true : (this.submit(transcript), true);
+    return (requireSubmit === true || (requireSubmit === "auto" && !isSubmit)) && !isSubmit ? true : (this.submit(transcript), true);
   }
   public async submit(prompt = this.state.prompt, text = prompt.trim()): Promise<void> {
     if (!text) return;
@@ -124,7 +124,7 @@ export class VoiceAiPin extends BasePin<VoicePlug, VoiceAiConfig, VoiceAiState> 
         if (attempt < this.maxAttempts && canRetry(e)) {
           await new Promise<void>((res, _, rem = 6 + attempt * 20, clup?: Function) => (clup = globalState.on("clock", () => (signal.aborted || --rem <= 0 ? (clup!(), res()) : (this.state.status = `⏳ Unavailable, Retrying in ${rem}s (${attempt + 1}/${this.maxAttempts})`)), { init: true })));
           if (!signal.aborted) return (this.state.status = "💭 Thinking..."), this.prompt(text, signal, tx, bypass, ++attempt);
-        } else if (LLM()) return this.notice(e), this.ctlr.toast?.info("Unavailable, falling back to Built-in AI.", { id: this.TID, icon: "⏳", position: this.plug.config.toasts.quoter.position, compact: this.plug.config.toasts.quoter.compact, signal }), this.prompt(text, signal, tx, true);
+        } else if (LLM()) return this.notice(e), this.ctlr.toast?.info("Unavailable, falling back to Built-in AI.", { id: this.TID, icon: "⌛", position: this.plug.config.toasts.quoter.position, compact: this.plug.config.toasts.quoter.compact, signal }), this.prompt(text, signal, tx, true);
       return !signal.aborted && this.notice(e, true), null;
     }
   }
@@ -134,7 +134,7 @@ export class VoiceAiPin extends BasePin<VoicePlug, VoiceAiConfig, VoiceAiState> 
   public text(): void {
     if (!this.config.feedback.captions) return void (this.texter?.destroy(), (this.texter = null));
     if (!this.texter) this.plug.container?.prepend((this.texter = ComponentRegistry.init("captionsView", this.ctlr, { isSolo: true, initialX: "12.5%", initialY: "30%" }))?.element || "");
-    this.texter?.render(!this.state.speech || !this.config.active || !this.plug.state.routing ? null : [{ text: `<v ✨>${formatAiText(this.state.speech)}</v>`, size: "calc(var(--t007-toast-width) * 1.2)", scroll: "up", fluid: true }]);
+    this.texter?.render(!this.state.speech || !this.config.active || !this.plug.state.routing ? null : [{ text: `<v ✨>${formatAiText(this.state.speech)}</v>`, size: "calc(var(--t007-toast-width) * 1.2)", scroll: this.state.status && !this.module.canRedo ? "up" : undefined, fluid: true }]);
   }
   public talk(text = this.state.speech, speech = cleanSpeech(text)): void {
     if (speech && this.talker && this.config.feedback.volume) clearTimeout(this.utteredId), this.utterances.push(new SpeechSynthesisUtterance(speech)), this.drain();
@@ -167,13 +167,13 @@ export class VoiceAiPin extends BasePin<VoicePlug, VoiceAiConfig, VoiceAiState> 
   protected fail(s: string, t: "path" | "action" = "path", e = "404") {
     return (this.state.status = `<span style="color: var(--tmg-media-danger-color);">❌ Failed to ${t === "path" ? "mutate path:" : "trigger action:"} ${this.getLink(s, t === "path")}</span>`), `[Error: ${t === "path" ? `Path (${s}) not found in player tree` : e ? `Action ("${s}") not found in actions.entries` : `Action ("${s}") failed to trigger`}]`;
   }
-  protected notice(err: any, toast = !canRetry(err) && !this.LLM, m = (err?.message || "").replace(/\.$/, "")): void {
-    this.ctlr.notice(`AI error: ${m}`, "error", toast && `${this.ctlr.config.devMode && m ? m : "Something went wrong"}. Configure ${this.plug.linked("AI settings", "advanced.interaction.voice.voiceAi", "menu")}.`);
+  protected notice(err: any, toast = !canRetry(err), mssg = (err?.message || "").replace(/\.$/, "")): void {
+    this.ctlr.notice(`AI error: ${mssg}`, "error", toast && `${this.ctlr.config.devMode && mssg ? mssg : "Something went wrong"}. Configure ${this.plug.linked("AI settings", "advanced.interaction.voice.voiceAi", "menu")}.`);
   }
   public async prewarm(init?: unknown, bypass = !navigator.onLine, signal?: AbortSignal): Promise<void> {
     this.ctlr.state.readyState < 3 && this.talker?.getVoices?.(); // kick-start voice engine
     if (!LLM() || (this.config.endpoint && !bypass)) return;
-    const monitor = (m: any) => m.addEventListener("downloadprogress", (e: any, pct = Math.round((e.loaded / e.total) * 100)) => (pct && pct < 100 ? this.ctlr.toast?.info(`Downloading Built-in AI: ${pct}%`, { id: this.TID, icon: "⚙️", position: this.plug.config.toasts.quoter.position, compact: this.plug.config.toasts.quoter.compact, autoClose: false, signal: this.signal }) : t007.toast?.dismiss(this.TID)));
+    const monitor = (m: any) => m.addEventListener("downloadprogress", (e: any, pct = Math.round((e.loaded / e.total) * 100)) => (pct && pct < 100 ? this.ctlr.toast?.info(`Downloading Built-in AI: ${pct}%`, { id: this.TID, icon: "⚙️", position: this.plug.config.toasts.quoter.position, compact: this.plug.config.toasts.quoter.compact, autoClose: false, signal: this.signal }) : !t007.toasts.get(this.TID)?.opts.autoClose && t007.toast?.dismiss(this.TID)));
     // prettier-ignore
     init === true && (this.state.status = "⚙️ Initializing..."), (this.LLM ??= await LLM().create({ initialPrompts: [{ role: "system", content: this.systemPrompt }, ...INITIALS, ...this.config.history.slice(0, this.config.history.at(-1)?.role ==='user' ? -1: undefined)], outputLanguage: "en", expectedOutputs: [{ type: "text", languages: ["en"] }], temperature: 0.1, topK: 1, monitor }).catch(NOOP)), init === true && !signal?.aborted && (this.state.status = "💭 Thinking...");
   }
@@ -196,7 +196,7 @@ export class VoiceAiPin extends BasePin<VoicePlug, VoiceAiConfig, VoiceAiState> 
   }
   public async *cloudStreaming(signal: AbortSignal): AsyncGenerator<string> {
     // prettier-ignore
-    const res = await fetch(this.config.endpoint!, { method: "POST", headers: { "Content-Type": "application/json", ...(this.config.apiKey ? { Authorization: `Bearer ${this.config.apiKey}` } : {}) }, body: JSON.stringify({ model: this.config.persona.model, stream: true, messages: [{ role: "system", content: this.systemPrompt }, ...INITIALS, ...this.config.history] }), signal }),
+    const res = await fetch(this.config.endpoint!, { method: "POST", headers: { "Content-Type": "application/json", ...(this.config.apiKey ? { Authorization: `Bearer ${this.config.apiKey}` } : {}) }, body: JSON.stringify({ model: this.config.persona.model, stream: true, temperature: 0, response_format: { type: "json_object" }, messages: [{ role: "system", content: this.systemPrompt }, ...INITIALS, ...this.config.history] }), signal }),
       data: any = !res.ok && (await res.json().catch(NOOP)),
       mssg = (isArr(data) ? data[0] : data)?.error?.message;
     if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}${mssg ? `: ${mssg}` : ""}`);

@@ -98,7 +98,7 @@ export interface MediaStatus {
   // --- Network & Health ---
   readyState: number;
   networkState: number;
-  error: Inert<{ code?: number; message?: string; native?: unknown; [key: string]: any }> | null; // native on spreads for logs, YT <100 -> +100 
+  error: Inert<{ code?: number; message?: string; native?: unknown; [key: string]: any }> | null; // native on spreads for logs, YT <100 → +100 
   bandwidth: number | null; // Estimated bps
   // --- Buffering & Time ---
   waiting: boolean; // Spinner Active?

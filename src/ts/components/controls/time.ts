@@ -17,11 +17,12 @@ export class TimeButton extends BaseComponent<TimeConfig, ComponentState, HTMLBu
 
   public override wire(): void {
     // Feature Gating
-    this.media.on("features.live", (e) => this[e.value ? "hide" : "show"](), { init: this.ctlr.flags.wired, signal: this.signal });
+    this.media.on("features.live", ({ value }) => this[value ? "hide" : "show"](), { init: this.ctlr.flags.wired, signal: this.signal });
     // Event Listeners
     addSafeClicks(this.element, this.handleClick, this.handleDblClick, { signal: this.signal });
     // Ctlr Media Listeners
     this.media.on("state.currentTime", this.syncUI, { signal: this.signal });
+    this.media.on("status.duration", () => this.settings.time.mode === "remaining" && this.syncUI(), { signal: this.signal });
     // ---- Config --------
     this.ctlr.config.on("settings.time.mode", () => (this.syncUI(), this.syncARIA()), { init: true, signal: this.signal });
     this.ctlr.config.on("settings.time.format", () => (this.syncUI(), this.syncARIA()), { signal: this.signal });

@@ -20,7 +20,6 @@ export class YouTubeTech extends BaseTech<HTMLIFrameElement> {
     return MATCH_URL_YOUTUBE.test(src);
   }
   public host: YT.Player | null = null;
-  public hostSrc: string | null = null;
   public hostDiv: HTMLDivElement;
   public hostHTML = `<iframe class="tmg-foreign-host tmg-youtube-host" credentialless="true" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share;"></iframe>`;
   public maxAttempts = 2;
@@ -53,13 +52,12 @@ export class YouTubeTech extends BaseTech<HTMLIFrameElement> {
     try {
       const truth = this.config[this.ctlr.gospel];
       if (!isFunc(this.host?.loadVideoById)) this.destroyHost();
-      else return (this.hostSrc = url), (this.reInitInfo = this.config.status.hostReady = true), this.host.loadVideoById(id, truth.currentTime, this.config.status.levels[truth.currentLevel as number] || "default");
+      else return (this.reInitInfo = this.config.status.hostReady = true), this.host.loadVideoById(id, this.settings.time.start || undefined, this.config.status.levels[truth.currentLevel as number] || "default");
       // Setup & Bulk Wiring
       if (!window.YT) await loadResource(window.TMG_YT_API_SRC!, "script"), await new Promise<void>((res, _, _prev = (window as any).onYouTubeIframeAPIReady) => (window.YT?.Player ? res() : ((window as any).onYouTubeIframeAPIReady = () => (_prev?.(), res()))));
       if (!this.signal || this.signal.aborted) return;
-      this.hostSrc = url;
       this.element = this.hostDiv.querySelector("iframe")!;
-      this.el.src = `https://www.youtube${truth.crossOrigin === "use-credentials" ? "" : "-nocookie"}.com/embed/${id}?${new URLSearchParams({ autoplay: +(truth.autoplay || !truth.paused), controls: +truth.controls, playsinline: +truth.playsInline, loop: +truth.loop, start: truth.currentTime, rel: +truth.controls, modestbranding: +truth.controls, fs: +truth.controls, iv_load_policy: truth.controls ? 1 : 3, cc_load_policy: "1", disablekb: "1", enablejsapi: "1", origin: window.location.origin } as any).toString()}`;
+      this.el.src = `https://www.youtube${truth.crossOrigin === "use-credentials" ? "" : "-nocookie"}.com/embed/${id}?${new URLSearchParams({ autoplay: +(truth.autoplay || !truth.paused), controls: +truth.controls, playsinline: +truth.playsInline, loop: +truth.loop, start: Math.floor(this.settings.time.start || 0), rel: +truth.controls, modestbranding: +truth.controls, fs: +truth.controls, iv_load_policy: truth.controls ? 1 : 3, cc_load_policy: "1", disablekb: "1", enablejsapi: "1", origin: window.location.origin } as any).toString()}`;
       this.el.toggleAttribute("data-hide-ui", !(this.config.state.controls = truth.controls));
       (this.el as any).tmgPlayer = this.config.element.tmgPlayer; // ref is maintained
       this.host = new window.YT.Player(this.el, {
@@ -151,7 +149,7 @@ export class YouTubeTech extends BaseTech<HTMLIFrameElement> {
     if (e.resolved) return;
     if (isSameURL(this.hostSrc, e.value)) return void e.resolve(this.name);
     const id = e.value.match(MATCH_ID_YOUTUBE)?.[1];
-    this.flush(), this.setPublicPoster(id), this.initHost(e.value, id);
+    this.flush(), this.loadPosterImg(id), this.initHost((this.hostSrc = e.value), id);
     e.resolve(this.name);
   }
   protected handleCurrentTimeIntent(e: REvent<CtlrMedia, "intent.currentTime">): void {
@@ -246,13 +244,12 @@ export class YouTubeTech extends BaseTech<HTMLIFrameElement> {
   protected useAutoLevel(value = false): void {
     this.host!.setPlaybackQuality((this.ABRFlag = value) ? "default" : (this.config.status.levels as YT.SuggestedVideoQuality[])[0]);
   }
-  private ABRFlag = true;
+  protected ABRFlag = true;
   // --- API Logic ---
   protected handleHostStateChange(e: { data: number }): void {
     this.reInitInfo && this.setInitInfo();
     const { state: s, status: st, settings: set } = this.config,
-      STATE = window.YT.PlayerState;
-    // console.log("YouTube Event:", e);
+      STATE = window.YT.PlayerState; // console.log("YouTube Event:", e);
     switch (e.data) {
       case STATE.UNSTARTED:
         silence(() => (this.config.intent.currentTime = clamp(0, this.config.state.currentTime, this.config.status.duration - 1))); // #PAMPERING: observed quirk
@@ -305,7 +302,7 @@ export class YouTubeTech extends BaseTech<HTMLIFrameElement> {
     st.seekable = createTimeRanges([[st.isLive ? Math.max(0, st.duration - 43200) : 0, st.duration]]); // yt has a 12-Hour max DVR
   }
   public syncMetadata(data = this.host!.getVideoData(), meta = this.config.settings.metadata): void {
-    data && meta.allowMediaOverride && fanout(meta, { title: data.title && data.title !== meta.title ? data.title : undefined, artist: data.author && data.author !== meta.artist ? data.author : undefined, profile: meta.profile ? undefined : "https://www.youtube.com/img/favicon_144.png", links: { title: data.video_id ? `https://youtube.com/watch?v=${data.video_id}` : undefined, profile: meta.links?.profile ? undefined : "https://youtube.com" } }, { skipUndef: true, txLabel: "YouTube Metadata Override" });
+    data && meta.allowMediaFallback && fanout(meta, { title: !meta.title && data.title ? data.title : undefined, artist: !meta.artist && data.author ? data.author : undefined, profile: !meta.profile ? "https://www.youtube.com/img/favicon_144.png" : undefined, links: { title: !meta.links.title && data.video_id ? `https://youtube.com/watch?v=${data.video_id}` : undefined, profile: !meta.links.profile ? "https://youtube.com" : undefined } }, { skipUndef: true, txLabel: "YouTube Metadata Fallback" });
   }
   // --- Lifecycle ---
   protected reInitInfo = false;
@@ -322,10 +319,10 @@ export class YouTubeTech extends BaseTech<HTMLIFrameElement> {
     this.config.status.loadedMetadata = true;
     this.reInitInfo = false;
   }
-  public setPublicPoster(id = "", hq = `https://img.youtube.com/vi/${id}/hqdefault.jpg`, maxres = `https://img.youtube.com/vi/${id}/maxresdefault.jpg`): void {
-    if (!this.config.settings.metadata.allowMediaOverride) return;
+  public loadPosterImg(id = "", hq = `https://img.youtube.com/vi/${id}/hqdefault.jpg`, maxres = `https://img.youtube.com/vi/${id}/maxresdefault.jpg`): void {
+    if (!this.config.settings.metadata.allowMediaFallback) return;
     const seq = ++this.posterSeq,
-      img = createEl("img", { src: hq, onload: () => seq === this.posterSeq && (this.config.state.poster = img.naturalWidth <= 120 ? hq : maxres), onerror: () => seq === this.posterSeq && (this.config.state.poster = hq) }); // Preload HQ for immediate use, then conditionally switch to MX if valid
+      img = createEl("img", { src: hq, onload: () => seq === this.posterSeq && (this.config.state.poster ||= img.naturalWidth <= 120 ? hq : maxres), onerror: () => seq === this.posterSeq && (this.config.state.poster ||= hq) }); // Preload HQ for immediate use, then conditionally switch to MX if valid
   }
   private posterSeq = 0;
   protected destroyHost(): void {

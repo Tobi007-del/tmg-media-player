@@ -102,6 +102,12 @@ body:where(:has(.tmg-media-floating-player)) {
 .tmg-media-container.tmg-media-floating-player {
   --tmg-media-current-unit: var(--tmg-media-relative-unit);
 }
+.tmg-media-container.tmg-media-ai {
+  --tmg-media-voice-pulse-color: var(--tmg-media-brand-color);
+}
+.tmg-media-container.tmg-media-live {
+  --tmg-media-current-pulse-color: var(--tmg-media-live-pulse-color);
+}
 :where(.tmg-host-container:not(.tmg-media-miniplayer, .tmg-media-floating-player).tmg-media-mobile) {
   --tmg-media-border-radius: 0;
 }
@@ -132,9 +138,9 @@ body:where(:has(.tmg-media-floating-player)) {
 .tmg-media-container:not(.tmg-media-more-settings):where(.tmg-media-overlay, :has(.tmg-media-content :focus-visible)) {
   --tmg-media-current-global-safe-inset-bottom: var(--tmg-media-current-bottom-wrapper-height);
 }
-.tmg-media-container:where(.tmg-media-overlay, :has(.tmg-media-content :focus-visible)),
 .tmg-media-top-curtain,
-.tmg-media-bottom-curtain {
+.tmg-media-bottom-curtain,
+.tmg-media-container:where(.tmg-media-overlay, :has(.tmg-media-content :focus-visible)) {
   --tmg-media-current-curtain-color: var(--tmg-media-curtain-color);
 }
 .tmg-media-container[data-curtain="cover"].tmg-media-previewing,
@@ -144,9 +150,6 @@ body:where(:has(.tmg-media-floating-player)) {
 }
 .tmg-media-container:has(.tmg-media-notifier.tmg-media-control-persist) {
   --tmg-media-notifier-animation-time: var(--tmg-media-slow-transition-time);
-}
-.tmg-media-container.tmg-media-ai {
-  --tmg-media-voice-pulse-color: var(--tmg-media-brand-color);
 }
 .tmg-media-container.tmg-media-path-routing .tmg-media-content-wrapper::after,
 .tmg-media-controls-container {

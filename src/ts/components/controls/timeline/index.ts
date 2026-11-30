@@ -11,7 +11,6 @@ import { setTimeout, requestAnimationFrame } from "@utils/fn";
 import { safeNum } from "@utils/num";
 import { isBool } from "@t007/utils";
 import { silence } from "sia-reactor/modules";
-import { HTML5Tech } from "@techs/html5";
 
 export class Timeline extends RangeInput<TimelineConfig> {
   public static readonly componentName = "timeline"; // enforced name
@@ -71,7 +70,7 @@ export class Timeline extends RangeInput<TimelineConfig> {
     this.config.on("compact", ({ value }) => this.el.classList.toggle("tmg-media-control-compact", value), { init: true, signal: this.signal });
     for (const p of ["bufferMarks", "playedMarks", "advertMarks"] as const) this.config.on(p, () => this.syncMarks(), { signal: this.signal });
     // Ctlr Media Listeners
-    this.media.on("type", this.syncPreviews, { signal: this.signal });
+    this.media.on("tech", this.syncPreviews, { signal: this.signal });
     this.media.on("state.src", () => this.clearCanvases(true), { signal: this.signal });
     this.media.on("state.paused", ({ value }) => (!value ? this.ctlr.RAFLoop(`${this.config.label}Updating`, this.syncValue, this.signal) : this.ctlr.cancelRAFLoop(`${this.config.label}Updating`)), { init: this.ctlr.flags.wired, signal: this.signal });
     this.media.on("state.currentTime", this.handleCurrentTime, { init: this.ctlr.flags.wired, signal: this.signal });
@@ -158,7 +157,7 @@ export class Timeline extends RangeInput<TimelineConfig> {
     const value = this.config.previews === true ? {} : this.config.previews,
       manual = value && value.address && (value.spf || (value.cols && value.rows)),
       type = manual ? (value.cols && value.rows ? "sprite" : "image") : value ? "canvas" : "none";
-    this.media.container.classList.toggle("tmg-media-no-previews", !value || ((this.media.type === "audio" || this.media.tech.constructor !== HTML5Tech) && type === "canvas"));
+    this.media.container.classList.toggle("tmg-media-no-previews", !value || ((this.media.type === "audio" || !this.ctlr.isNativeTech) && type === "canvas"));
     this.media.container.dataset.previewType = type;
     if (type === "sprite" && value && value.address) this.settings.css.currentPreviewUrl = this.settings.css.currentThumbnailUrl = `url(${value.address})`;
     else if (type !== "none") this.settings.css.currentPreviewPosition = this.settings.css.currentThumbnailPosition = "center";

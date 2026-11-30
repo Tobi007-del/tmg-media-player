@@ -113,7 +113,7 @@ export class IMATech extends BaseTech<HTMLIFrameElement> {
     this.config.status.duration = ad.getDuration();
     this.config.status.canPlay = this.config.status.loadedData = this.config.status.loadedMetadata = true;
     this.config.status.readyState = 4;
-    this.config.settings.metadata.allowMediaOverride && silence(() => fanout(this.config.settings.metadata, { title, artist: advertiser, links: { title: url } } as any));
+    this.config.settings.metadata.allowMediaFallback && silence(() => fanout(this.config.settings.metadata, { title, artist: advertiser, links: { title: url } } as any));
     this.config.state.paused = this.cache!.state.paused = false;
     this.plug.state.roll!.played = true;
     this.ctlr.toast?.(`<span class="tmg-media-ads-toast-title">${title || advertiser || ""}</span>${url ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>` : ""}`, { id: this.TIDS.SITE, signal: this.signal, image: this.config.settings.metadata.profile, ...this.plug.state.roll!.toasts.meta });
@@ -126,5 +126,5 @@ export class IMATech extends BaseTech<HTMLIFrameElement> {
     this.ctlr.toast?.update(this.TIDS.SKIP, { render });
     if ((this.skipBtn ??= this.ctlr.queryDOM(".tmg-media-ads-toast-skip"))) (this.skipBtn.innerHTML = `Skip ${this.config.features.adSkip ? `<span>${IconRegistry.get("next")}</span>` : ` in ${Math.ceil(offset - data.currentTime) || 1}`}`), this.skipBtn.classList.toggle("tmg-media-control-disabled", !this.config.features.adSkip);
   }
-  private skipBtn: HTMLButtonElement | null = null;
+  protected skipBtn: HTMLButtonElement | null = null;
 }

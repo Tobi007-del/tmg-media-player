@@ -1,6 +1,7 @@
 import { DeepPartial } from "sia-reactor";
 import { VoiceConfig, VoiceAiConfig } from "./types";
-import { ACTIONS_DICT } from "@consts/actions";
+import { ACTION_DICT } from "@consts/actions";
+import { KEYS_WHITELIST } from "@plugs/settings/keys/build";
 
 export const VOICE_COMMANDS: Record<string, string | string[]> = {
   next: ["next video", "next item"],
@@ -34,7 +35,7 @@ export const VOICE_COMMANDS: Record<string, string | string[]> = {
   voiceToggleOn: ["yes", "on", "true"],
   voiceToggleOff: ["no", "off", "false"],
 }; // speech bait
-for (const k of Object.keys(ACTIONS_DICT)) VOICE_COMMANDS[k] ??= ""; // UX boost
+for (const k of Object.keys(ACTION_DICT)) VOICE_COMMANDS[k] ??= ""; // UX boost
 
 export const VOICE_AI_BUILD: DeepPartial<VoiceAiConfig> = {
   active: true,
@@ -70,7 +71,7 @@ export const VOICE_BUILD: DeepPartial<VoiceConfig> = {
         { value: "never", display: "Never" },
       ],
     },
-    match: {
+    defaultMatch: {
       value: "blob",
       options: [
         { value: "", display: "Default" },
@@ -81,8 +82,8 @@ export const VOICE_BUILD: DeepPartial<VoiceConfig> = {
   },
   routing: {
     timeout: 30000,
-    direct: true,
-    strict: {
+    startOnMedia: true,
+    requireSubmit: {
       value: "auto",
       options: [
         { value: true, display: "On" },
@@ -114,5 +115,7 @@ export const VOICE_BUILD: DeepPartial<VoiceConfig> = {
     },
   },
 };
+
+KEYS_WHITELIST.push("/");
 
 export * from "./prompt";

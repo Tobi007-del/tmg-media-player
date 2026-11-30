@@ -37,8 +37,8 @@ export class PlaylistPlug extends BasePlug<PlaylistConfig, PlaylistState> {
     // ---- Media & Config Watchers
     for (const k of ["tech", "state.currentItem"] as const) this.media.watch(k, this.syncFeatures, { signal: this.signal });
     for (const p of getPaths(PLAYLIST_ITEM_BUILD, "*", { leavesOnly: true }))
-      if (p.startsWith("media.")) this.media.on(mirror<any>(p.slice(6)), (e) => !e.internal && this.item && silence(() => setPath(this.item!, p as any, e.currentTarget.value)), { init: this.ctlr.flags.wired && "auto", signal: this.signal });
-      else !p.startsWith("ads.") && this.ctlr.config.on(p as any, (e) => !e.internal && this.item && silence(() => setPath(this.item!, p as any, e.currentTarget.value)), { init: this.ctlr.flags.wired && "auto", signal: this.signal });
+      if (p.startsWith("media.")) this.media.on(mirror<any>(p.slice(6)), (e) => !e.system && this.item && silence(() => setPath(this.item!, p as any, e.currentTarget.value)), { init: this.ctlr.flags.wired && "auto", signal: this.signal });
+      else !p.startsWith("ads.") && this.ctlr.config.on(p as any, (e) => !e.system && this.item && silence(() => setPath(this.item!, p as any, e.currentTarget.value)), { init: this.ctlr.flags.wired && "auto", signal: this.signal });
     // ---- Media Listeners
     this.media.on("intent.currentItem", this.handleCurrentItemIntent, { capture: true, signal: this.signal });
     // ---- Config --------
@@ -54,14 +54,14 @@ export class PlaylistPlug extends BasePlug<PlaylistConfig, PlaylistState> {
     const item = this.config.content?.[e.value as number]; // #VALIDATED: mediated for cast conformity; no-opy
     if (item) {
       this.media.state.currentItem = e.value as number;
-      withMeta({ internal: true, silent: true }, () => (["settings", "media"] as const).forEach((p) => fanout(this[p], item[p], { cloneSets: true })));
+      withMeta({ system: true, silent: true }, () => (["settings", "media"] as const).forEach((p) => fanout(this[p], item[p], { cloneSets: true })));
     }
     e.resolve(this.name);
   }
 
-  protected handleContent({ currentTarget: { value }, internal }: REvent<CtlrConfig, "playlist.content", 1>): void {
+  protected handleContent({ currentTarget: { value }, system }: REvent<CtlrConfig, "playlist.content", 1>): void {
     this.syncFeatures();
-    if (internal) return;
+    if (system) return;
     const pmdle = this.ctlr.plug("settings.persist")?.module,
       iidx = value?.findIndex(({ media: m }) => (m.settings.metadata.id && m.settings.metadata.id === this.media.settings.metadata.id) || isSameURL(m.intent.src, this.media.intent.src)) ?? -1, // intent index
       resync = () => (silence(() => (this.media.intent.currentItem = Math.max(0, iidx))), this.media.tick("intent.currentItem")); // #RE-TRIGGER: sync intent resolution
@@ -101,7 +101,7 @@ export class PlaylistPlug extends BasePlug<PlaylistConfig, PlaylistState> {
   public remove(i: number, list = this.config.content): void {
     if (!list || i < 0 || i >= list.length) return;
     transaction((next = list.filter((_, idx) => idx !== i), ov = i === this.media.state.currentItem) => {
-      withMeta({ internal: ov }, () => (this.config.content = next));
+      withMeta({ system: ov }, () => (this.config.content = next));
       if (ov) (this.media.intent.currentItem = next.length ? Math.min(i, next.length - 1) : 0), this.media.tick("intent.currentItem"), (this.media.intent.paused = true);
     }, "Playlist item remove");
   }
@@ -136,7 +136,7 @@ declare module "@defs/contract" {
 
 declare module "sia-reactor" {
   interface ReactorMeta {
-    internal?: boolean;
+    system?: boolean;
     silent?: boolean; // incase temporal ain't augmented
   }
 }

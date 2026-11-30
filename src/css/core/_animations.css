@@ -115,7 +115,7 @@
 }
 @keyframes tmg-live-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgb(from var(--pulse-color) r g b / 0.7);
+    box-shadow: 0 0 0 0 rgb(from var(--tmg-media-current-pulse-color) r g b / 0.7);
   }
   70% {
     box-shadow: 0 0 0 0.6ch transparent;

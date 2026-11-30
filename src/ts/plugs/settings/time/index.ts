@@ -28,9 +28,9 @@ export class TimePlug extends BasePlug<TimeConfig> {
     // --------- Watchers
     for (const p of ["state.currentChapter", "settings.metadata.chapterInfo"] as const) this.media.watch(p, this.syncFeatures, { init: p === "state.currentChapter", signal: this.signal });
     // ---- Config -------
-    this.ctlr.config.watch("settings.time.start", () => !this.writing && (this.actualStart = +this.config.start!), { signal: this.signal });
+    this.ctlr.config.watch("settings.time.start", () => !this.writing && (this.actualStart = this.config.start ?? 0), { signal: this.signal });
     // ---- Media Listeners
-    this.media.on("status.loadedMetadata", this.handleLoadedMetadataStatus, { signal: this.signal });
+    this.media.on("state.src", this.handleSrcState, { signal: this.signal });
     this.media.on("state.currentTime", this.handleCurrentTimeState, { init: this.ctlr.flags.wired, signal: this.signal });
     this.media.on("status.waiting", this.handleWaitingStatus, { signal: this.signal });
     // ---- Config --------
@@ -51,16 +51,16 @@ export class TimePlug extends BasePlug<TimeConfig> {
     for (const path of paths) this.ctlr[(path.startsWith("media") ? "media" : "config") as "config"].get(path as any, this.timeHook, { signal: this.signal });
   }
 
-  protected handleLoadedMetadataStatus({ value }: REvent<CtlrMedia, "status.loadedMetadata">): void {
-    if (value && this.config.start != null && !this.media.status.ads) silence(() => (this.media.intent.currentTime = this.actualStart));
+  protected handleSrcState(e: REvent<CtlrMedia, "state.src">): void {
+    this.config.start != null && !this.media.status.ads && this.ctlr.when("loadedMetadata", e, () => silence(() => (this.media.intent.currentTime = this.actualStart)));
   }
 
   protected handleCurrentTimeState({ value }: REvent<CtlrMedia, "state.currentTime">, curr = safeNum(value), { intent: int, state: s, status: st, settings: set } = this.media): void {
     if (st.ads) return;
     (curr < this.config.min || curr > this.config.max) && silence(() => (s.loop ? (int.currentTime = this.config.min) : (int.paused = true))); // "Time Clamp Guard" if transaction
-    if (st.readyState && curr && this.ctlr.flags.wired) (this.writing = true), (this.config.start = curr > set.minTimePlayed && (st.isLive ? !st.ended : curr < this.actualEnd - set.minTimePlayed) ? curr : this.config.min), (this.writing = false);
+    if (st.readyState && curr > this.config.min + 1 && this.ctlr.flags.wired) (this.writing = true), (this.config.start = curr > set.minTimePlayed && (st.isLive ? !st.ended : curr < this.actualEnd - set.minTimePlayed) ? curr : this.config.min), (this.writing = false);
   }
-  private writing = false;
+  protected writing = false;
 
   protected handleWaitingStatus({ value }: REvent<CtlrMedia, "status.waiting">): void {
     IS_MOBILE && value && this.media.once("status.waiting", () => this.ctlr.plug("settings.overlay")?.[this.skipNotifier ? "hide" : "delay"](), { signal: this.signal });

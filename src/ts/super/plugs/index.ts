@@ -32,4 +32,3 @@ export * from "@plugs/settings/toasts";
 export * from "@plugs/settings/voice";
 export * from "@plugs/settings/volume";
 import "../../plugs/z-register";
-import "./menus";

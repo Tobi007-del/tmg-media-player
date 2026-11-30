@@ -43,7 +43,7 @@ export class BrightnessControl extends BaseComponent<BrightnessConfig, Component
     this.button.addEventListener("click", this.handleClick, { signal: this.signal });
     this.el.addEventListener("mousemove", this.startActive, { signal: this.signal });
     this.el.addEventListener("mouseleave", this.stopActive, { signal: this.signal });
-    // State Listeners
+    // Config Listeners
     this.slider.config.on("value", this.delayActive, { signal: this.signal });
     // ---- Media Listeners
     for (const k of ["brightness", "dark"] as const) this.media.on(`state.${k}`, () => (this.syncUI(), this.syncARIA()), { init: k === "brightness" && this.ctlr.flags.wired, signal: this.signal });
@@ -63,7 +63,7 @@ export class BrightnessControl extends BaseComponent<BrightnessConfig, Component
   protected delayActive(): void {
     this.ctlr.plug("settings.overlay")?.delay();
     clearTimeout(this.delayActiveId);
-    this.delayActiveId = setTimeout(() => this.stopActive(), this.settings.overlay.delay, this.signal);
+    this.delayActiveId = setTimeout(() => this.stopActive(), this.settings.overlay.autoHide, this.signal);
   }
   protected stopActive(): void {
     if (this.slider.el.matches(":active")) return this.delayActive();

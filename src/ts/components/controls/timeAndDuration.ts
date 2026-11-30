@@ -11,7 +11,6 @@ export class TimeAndDurationButton extends BaseComponent<TimeAndDurationConfig, 
   protected time!: HTMLElement;
   protected bridge!: HTMLElement;
   protected duration!: HTMLElement;
-  protected liveBadge!: HTMLElement;
   protected get plug() {
     return this.ctlr.plug("settings.time");
   }
@@ -22,9 +21,8 @@ export class TimeAndDurationButton extends BaseComponent<TimeAndDurationConfig, 
     this.time = createEl("span", { className: "tmg-media-current-time", textContent: "-:--" });
     this.bridge = createEl("span", { className: "tmg-media-time-bridge", textContent: "/" });
     this.duration = createEl("span", { className: "tmg-media-duration-time", textContent: "-:--" });
-    this.liveBadge = createEl("span", { className: "tmg-media-live-badge", textContent: "Live" });
     // DOM Injection
-    return this.el.append(this.time, this.bridge, this.duration, this.liveBadge), this.element;
+    return this.el.append(this.time, this.bridge, this.duration, createEl("span", { className: "tmg-media-live-badge", textContent: "Live" })), this.element;
   }
 
   public override wire(): void {
@@ -32,12 +30,11 @@ export class TimeAndDurationButton extends BaseComponent<TimeAndDurationConfig, 
     addSafeClicks(this.element, this.handleClick, this.handleDblClick, { signal: this.signal });
     // Ctlr Media Listeners
     this.media.on("state.currentTime", this.syncTime, { signal: this.signal });
-    this.media.on("state.live", (e) => (this.liveBadge.classList.toggle("tmg-media-control-live", e.value), this.syncARIA()), { init: true, signal: this.signal }); // #BLIND SPOT: numb reactive edge case
     this.media.on("status.duration", this.syncDuration, { signal: this.signal });
-    this.media.on("status.isLive", (e) => (this.media.container.classList.toggle("tmg-media-is-live", e.value), this.syncARIA()), { init: true, signal: this.signal }); // #BLIND SPOT: numb reactive edge case
+    for (const p of ["state.live", "status.isLive"] as const) this.media.on(p, this.syncARIA, { signal: this.signal });
     // ---- Config --------
-    this.ctlr.config.on("settings.time.format", () => (this.syncUI(), this.syncARIA()), { init: true, signal: this.signal });
-    this.ctlr.config.on("settings.time.mode", () => (this.syncTime(), this.syncARIA()), { signal: this.signal });
+    this.ctlr.config.on("settings.time.mode", () => (this.syncTime(), this.syncARIA()), { init: true, signal: this.signal });
+    this.ctlr.config.on("settings.time.format", () => (this.syncUI(), this.syncARIA()), { signal: this.signal });
     for (const p of ["keys.shortcuts.timeMode", "voice.commands.timeMode", "keys.shortcuts.timeFormat", "voice.commands.timeFormat"] as const) this.ctlr.config.on(`settings.${p}`, this.syncARIA, { signal: this.signal });
   }
 
@@ -55,8 +52,9 @@ export class TimeAndDurationButton extends BaseComponent<TimeAndDurationConfig, 
   public syncTime(): void {
     this.time.textContent = this.plug?.toTimeText(this.media.state.currentTime, true) || "";
   }
-  public syncDuration(): void {
+  public syncDuration(e?: unknown): void {
     this.duration.textContent = this.plug?.toTimeText(this.media.status.duration) || "";
+    e && this.settings.time.mode === "remaining" && this.syncTime();
   }
   public syncARIA(): void {
     this.state.label = `Show ${this.plug?.nextMode}`;

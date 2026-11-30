@@ -22,7 +22,7 @@ export class ErrorsPlug extends BasePlug<ErrorsConfig> {
     // Ctlr Media Listeners
     this.media.on("status.error", this.handleErrorStatus, { init: this.ctlr.flags.wired, signal: this.signal });
     // Post Wiring
-    this.ctlr.learn("reload", { fn: this.reloadTech }, this.signal), super.wire();
+    this.ctlr.learn("reload", { fn: this.reloadMedia }, this.signal), super.wire();
   }
 
   protected async handleErrorStatus({ value }: REvent<CtlrMedia, "status.error">): Promise<void> {
@@ -34,12 +34,11 @@ export class ErrorsPlug extends BasePlug<ErrorsConfig> {
     this.placeholder ??= ComponentRegistry.init("errorPlaceholder", this.ctlr);
     if (!this.ctlr.flags.played) return this.ctlr.plug("disabled")?.deactivate(); // #PATIENT: only after first play
     const id = `${this.ctlr.config.id}-error-dialog`;
-    if (!t007.dialog?.isActive(id)) (await t007.confirm?.(message, { id, rootElement: this.ctlr.DOM.content, confirmText: "Try Again", cancelText: "Dismiss" })) ? this.reloadTech() : this.ctlr.plug("disabled")?.deactivate();
+    if (!t007.dialog?.isActive(id)) (await t007.confirm?.(message, { id, rootElement: this.ctlr.DOM.content, confirmText: "Try Again", cancelText: "Dismiss" })) ? this.reloadMedia() : this.ctlr.plug("disabled")?.deactivate();
   }
 
-  public reloadTech(): void {
-    const time = this.media.state.currentTime;
-    this.ctlr.useTech(this.media.tech.constructor as TechConstructor, true), silence(() => ((this.media.intent.currentTime = time), (this.media.intent.paused = false)));
+  public reloadMedia(): void {
+    this.ctlr.useTech(this.media.tech.constructor as TechConstructor, true), silence(() => (this.media.intent.paused = false));
   }
 }
 

@@ -23,7 +23,6 @@ export class HTML5Tech extends BaseTech<HTMLMediaElement> {
   public static override canPlaySource(src: string): boolean {
     return VIDEO_EXTENSIONS.test(src) || AUDIO_EXTENSIONS.test(src) || !!(!MSE_ENABLED && DUMMY_VID.canPlayType("application/vnd.apple.mpegurl") && HLS_EXTENSIONS.test(src)); // Safari has native HLS support, but only if MSE is not available (iOS)
   }
-  public hostSrc: string | null = null;
   protected readonly isAlien: boolean = false;
   constructor(ctlr: Controller, features?: MediaFeatures) {
     // prettier-ignore
@@ -55,14 +54,13 @@ export class HTML5Tech extends BaseTech<HTMLMediaElement> {
   // ===========================================================================
   // --- Core Wiring ---
   protected override wireSrc(): void {
-    this.el.addEventListener("loadstart", this.flush, this.evtOpts.EL);
-    this.config.on("intent.src", this.handleSrcIntent, this.evtOpts.CONFIG);
+    this.config.on("intent.src", this.handleSrcIntent, this.evtOpts.CONFIG); // this.el.addEventListener("loadstart", this.flush, this.evtOpts.EL);
   }
   protected override wireCurrentTime(): void {
     this.el.addEventListener("timeupdate", this.setTimeUpdateState, this.evtOpts.EL);
     this.el.addEventListener("seeking", this.setSeekingState, this.evtOpts.EL);
     this.el.addEventListener("seeked", this.setSeekedState, this.evtOpts.EL);
-    this.config.get("state.currentTime", (v) => (this.el.readyState < 1 ? v : this.el.currentTime), { signal: this.signal }); // #VIRTUAL: reliable return value, for those faster than the spec
+    this.config.get("state.currentTime", (v) => (this.media.status.readyState ? this.el.currentTime : v), { signal: this.signal }); // #VIRTUAL: reliable return value, for those faster than the spec
     this.config.on("intent.currentTime", this.handleCurrentTimeIntent, this.evtOpts.CONFIG);
   }
   protected override wireDuration(): void {
@@ -245,7 +243,7 @@ export class HTML5Tech extends BaseTech<HTMLMediaElement> {
   // --- Core Intents ---
   protected handleSrcIntent(e: REvent<CtlrMedia, "intent.src">): void {
     if (e.resolved) return;
-    if (!isSameURL(this.hostSrc, e.value)) this.hostSrc = this.el.src = e.value;
+    if (!isSameURL(this.hostSrc, e.value)) this.flush(), (this.hostSrc = e.value ? (this.el.src = e.value) : (this.el.removeAttribute("src"), this.el.load()) ?? "");
     e.resolve(this.name);
   }
   protected handleCurrentTimeIntent(e: REvent<CtlrMedia, "intent.currentTime">): void {
@@ -258,7 +256,7 @@ export class HTML5Tech extends BaseTech<HTMLMediaElement> {
   }
   protected handlePausedIntent(e: REvent<CtlrMedia, "intent.paused">): void {
     if (e.resolved) return;
-    this.ctlr.when("loadedMetadata", e, () => (e.value ? this.el.pause() : this.el.play())?.catch?.((err) => (this.ctlr?.log(err, "error"), !e.value && err?.name === "NotAllowedError" && this.ctlr.gesture("paused", "play", null, "Play", "Playback", false), this.signal && !this.signal.aborted && this.setPauseState())), undefined, this.isAlien && !e.value); // #LESS: error not worth notifying; `.play()` promises hence `always` override
+    this.ctlr.when("loadedMetadata", e, () => (e.value ? this.el.pause() : this.el.play().catch((err) => (this.ctlr?.log(err, "error"), !e.value && err?.name === "NotAllowedError" && this.ctlr.gesture("paused", "play", null, "Play", "Playback", false), this.signal && !this.signal.aborted && this.setPauseState()))), undefined, this.isAlien && !e.value); // #LESS: error not worth notifying; `.play()` promises hence `always` override
     e.resolve(this.name);
   }
   // --- Feature States ---
@@ -370,16 +368,16 @@ export class HTML5Tech extends BaseTech<HTMLMediaElement> {
   }
   protected handleSourcesIntent(e: REvent<CtlrMedia, "intent.sources">): void {
     if (e.resolved) return;
-    if (!isSameSources([...this.el.querySelectorAll("source")], e.currentTarget.value)) (this.renderSources ??= renderList({ container: this.el, getKey: (s) => `${cleanURL(s.src)}|${s.type}${s.media}`, createNode: (s) => createEl("source", s), updateNode: (el, s) => assignEl(el, s, undefined, undefined, false), initNode: (el, register) => el instanceof HTMLSourceElement && register(`${cleanURL(el.src)}|${el.type}${el.media}`) }))(e.currentTarget.value);
+    if (!isSameSources([...this.el.querySelectorAll("source")], e.currentTarget.value)) this.flush(), (this.renderSources ??= renderList({ container: this.el, getKey: (s) => `${cleanURL(s.src)}|${s.type}${s.media}`, createNode: (s) => createEl("source", s), updateNode: (el, s) => assignEl(el, s, undefined, undefined, false), initNode: (el, register) => el instanceof HTMLSourceElement && register(`${cleanURL(el.src)}|${el.type}${el.media}`) }))(e.currentTarget.value), this.el.load();
     e.resolve(this.name);
   }
-  private renderSources?: ReturnType<typeof renderList<Source, HTMLSourceElement>>;
+  protected renderSources?: ReturnType<typeof renderList<Source, HTMLSourceElement>>;
   protected handleTracksIntent(e: REvent<CtlrMedia, "intent.tracks">): void {
     if (e.resolved) return;
     if (!isSameTracks([...this.el.querySelectorAll("track")], e.currentTarget.value)) (this.renderTracks ??= renderList({ container: this.el, getKey: (t) => `${cleanURL(t.src)}|${t.kind}|${t.label}|${t.srclang}`, createNode: (t) => createEl("track", t), updateNode: (el, t) => assignEl(el, t, undefined, undefined, false), initNode: (el, register) => el instanceof HTMLTrackElement && register(`${cleanURL(el.src)}|${el.kind}|${el.label}|${el.srclang}|${el.default}`) }))(e.currentTarget.value);
     e.resolve(this.name);
   }
-  private renderTracks?: ReturnType<typeof renderList<Track, HTMLTrackElement>>;
+  protected renderTracks?: ReturnType<typeof renderList<Track, HTMLTrackElement>>;
   // --- Status (Bulk) ---
   protected handleLoadingStatus(): void {
     this.config.status.readyState = this.el.readyState;
@@ -425,7 +423,7 @@ export class HTML5Tech extends BaseTech<HTMLMediaElement> {
   protected handleChaptersStatus(list = this.el.textTracks): void {
     const track = Array.prototype.find.call(list, (t: TextTrack) => t.kind === "chapters") as TextTrack | undefined;
     if (!track) return;
-    const extract = (_?: any, meta = this.config.settings.metadata) => meta.allowMediaOverride && track.cues?.length && (meta.chapterInfo = inert(Array.from(track.cues, (cue: any) => ({ title: cue.text, startTime: cue.startTime, artwork: [] }))));
+    const extract = (_?: any, meta = this.config.settings.metadata) => meta.allowMediaFallback && track.cues?.length && (meta.chapterInfo = inert(Array.from(track.cues, (cue: any) => ({ title: cue.text, startTime: cue.startTime, artwork: [] }))));
     track.mode === "disabled" && (track.mode = "hidden"), extract();
     if (track.cues?.length) return;
     const dTrack = Array.prototype.find.call(this.el.querySelectorAll("track"), (t: HTMLTrackElement) => t.track === track);
@@ -442,10 +440,10 @@ export class HTML5Tech extends BaseTech<HTMLMediaElement> {
     if (this.el.defaultPlaybackRate !== e.value) this.el.defaultPlaybackRate = e.value; // #GUARD: no shots in the foot
   }
   protected handleSrcObjectSetting(e: REvent<CtlrMedia, "settings.srcObject">): void {
-    if (this.el.srcObject !== e.value) this.el.srcObject = e.value; // #GUARD: no shots in the foot
+    if (this.el.srcObject !== e.value) this.flush(), (this.el.srcObject = e.value); // #GUARD: no shots in the foot
   }
   // === HELPERS ===
-  protected override flush(): void {
+  public override flush(): void {
     super.flush();
     this.config.state.paused = this.el.paused; // not flushed; callback? at src set
   }

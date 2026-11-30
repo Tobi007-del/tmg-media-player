@@ -21,12 +21,11 @@ function writeSuper(filePath, content) {
   fs.writeFileSync(filePath, content);
 }
 
-// 1. plugs/index.ts & plugs/menus.ts
+// 1. plugs/index.ts
 const plugsDir = path.join(SRC_DIR, 'plugs');
 const plugCategories = ['main', 'settings'];
 
 let plugsContent = `export * from "@plugs/base";\n`;
-let menusContent = ``;
 
 for (const cat of plugCategories) {
   for (const plug of getDirectories(path.join(plugsDir, cat))) {
@@ -34,16 +33,11 @@ for (const cat of plugCategories) {
       plugsContent += `export * from "@plugs/${cat}/${plug}";\n`;
     }
   }
-  for (const menu of getFiles(path.join(plugsDir, 'menus', cat))) {
-    menusContent += `export * from "@plugs/menus/${cat}/${menu.replace('.ts', '')}";\n`;
-  }
 }
 
-plugsContent += `import "../../plugs/z-register";\nimport "./menus";\n`;
-menusContent += `import "../../plugs/menus/z-register";\n`;
+plugsContent += `import "../../plugs/z-register";\n`;
 
 writeSuper(path.join(SUPER_DIR, 'plugs', 'index.ts'), plugsContent);
-writeSuper(path.join(SUPER_DIR, 'plugs', 'menus.ts'), menusContent);
 
 // 2. techs.ts
 let techsContent = `export * from "@techs/base";\n`;
@@ -106,7 +100,33 @@ if (fs.existsSync(iconsPath)) {
 
 writeSuper(path.join(SUPER_DIR, 'components', 'index.ts'), compContent);
 
-// 4. utils.ts & consts.ts
+// 4. menus/index.ts & menus/widgets.ts
+const menusPath = path.join(SRC_DIR, 'menus');
+if (fs.existsSync(menusPath)) {
+  let menusContent = `export * from "@menus/types";\n`;
+  if (fs.existsSync(path.join(menusPath, 'panel', 'row.ts'))) menusContent += `export * from "@menus/panel/row";\n`;
+  for (const cat of ['main', 'settings']) {
+    for (const file of getFiles(path.join(menusPath, cat))) {
+      menusContent += `export * from "@menus/${cat}/${file.replace('.ts', '')}";\n`;
+    }
+  }
+  menusContent += `import "../../menus/z-register";\n`;
+
+  const widgetsPath = path.join(menusPath, 'widgets');
+  if (fs.existsSync(widgetsPath)) {
+    let widgetsContent = ``;
+    if (fs.existsSync(path.join(widgetsPath, 'base.ts'))) widgetsContent += `export * from "@menus/widgets/base";\n`;
+    for (const file of getFiles(widgetsPath).filter(f => f !== 'base.ts')) {
+      widgetsContent += `export * from "@menus/widgets/${file.replace('.ts', '')}";\n`;
+    }
+    widgetsContent += `import "../../menus/widgets/z-register";\n`;
+    writeSuper(path.join(SUPER_DIR, 'menus', 'widgets.ts'), widgetsContent);
+    menusContent += `\nexport * from "./widgets";\n`;
+  }
+  writeSuper(path.join(SUPER_DIR, 'menus', 'index.ts'), menusContent);
+}
+
+// 5. utils.ts & consts.ts
 for (const folder of ['utils', 'consts']) {
   let content = ``;
   for (const file of getFiles(path.join(SRC_DIR, folder))) {

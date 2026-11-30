@@ -41,17 +41,17 @@ export class ModesFullscreenPin extends BasePin<ModesPlug, ModesFullscreenConfig
     // ---- State --------
     globalState.on("screenOrientation.type", this.handleScreenOrientationType, { signal: this.signal });
     // ---- Config --------
-    this.ctlr.config.on("settings.modes.fullscreen.pseudo", this.handlePseudo, { signal: this.signal });
+    this.ctlr.config.on("settings.modes.fullscreen.viewport", this.handleViewport, { signal: this.signal });
     this.ctlr.config.on("settings.modes.fullscreen.orientation.allowMediaOverride", ({ value }) => value && this.media.state.fullscreen && silence(() => (this.media.intent.fullscreenOrientation = this.preferredOrientation)), { signal: this.signal });
   }
 
-  protected handlePseudo(): void {
+  protected handleViewport(): void {
     this.syncFeatures();
     if (this.media.state.fullscreen) silence(() => (this.media.intent.fullscreen = false)), this.media.wonce("state.fullscreen", () => silence(() => (this.media.intent.fullscreen = true)), { signal: this.signal });
   }
 
   protected handleFullscreenIntent(e: REvent<CtlrMedia, "intent.fullscreen">): void {
-    if (e.resolved || (IS_IOS && !this.config.pseudo)) return void (!e.resolved && e.reject(this.name)); // over to u, native tech!
+    if (e.resolved || (IS_IOS && !this.config.viewport)) return void (!e.resolved && e.reject(this.name)); // over to u, native tech!
     const isActive = this.ctlr.isUIActive("fullscreen") || this.media.status.shapeShifting === "fullscreen";
     if (e.value && !isActive) {
       this.media.status.shapeShifting = "fullscreen";
@@ -65,7 +65,7 @@ export class ModesFullscreenPin extends BasePin<ModesPlug, ModesFullscreenConfig
   }
   protected async enter(): Promise<void> {
     this.media.state.miniplayer && silence(() => (this.media.intent.miniplayer = false));
-    this.config.pseudo ? this.onDocInFullscreen(true) : await enterFullscreen(this.media.container).catch((err) => ((this.media.status.shapeShifting = false), this.ctlr.gesture("fullscreen", "enterFullscreen", err)));
+    this.config.viewport ? this.onDocInFullscreen(true) : await enterFullscreen(this.media.container).catch((err) => ((this.media.status.shapeShifting = false), this.ctlr.gesture("fullscreen", "enterFullscreen", err)));
   } // #STANDALONE: needs scoped behavior
 
   protected handleFullscreenOrientationIntent(e: REvent<CtlrMedia, "intent.fullscreenOrientation">): void {
@@ -90,11 +90,11 @@ export class ModesFullscreenPin extends BasePin<ModesPlug, ModesFullscreenConfig
   }
 
   protected onDocInFullscreen(docInFs: boolean): void {
-    if (docInFs && (this.config.pseudo || queryFullscreenEl() === this.media.container)) {
+    if (docInFs && (this.config.viewport || queryFullscreenEl() === this.media.container)) {
       this.media.container.classList.add("tmg-media-fullscreen");
       this.media.state.fullscreen = this.shadowFullscreen = true;
       silence((auto = this.media.state.autoFullscreenOrientation) => ((this.media.intent.fullscreenOrientation = this.preferredOrientation), (this.media.intent.autoFullscreenOrientation = auto)));
-      this.config.pseudo && initFocusTrap(this.media.container, { enabled: true });
+      this.config.viewport && initFocusTrap(this.media.container, { enabled: true });
     } else if (this.ctlr.isUIActive("fullscreen")) {
       this.media.container.classList.remove("tmg-media-fullscreen");
       silence(() => (this.media.intent.locked = false)), disconnectOrientationManager();
@@ -118,8 +118,8 @@ export class ModesFullscreenPin extends BasePin<ModesPlug, ModesFullscreenConfig
   }
 
   public syncFeatures(): void {
-    this.media.tech.polyfill("fullscreen", this.config.pseudo || supportsFullscreen(false), this.config.disabled);
-    this.media.tech.polyfill(["fullscreenOrientation", "autoFullscreenOrientation"], IS_MOBILE && isFunc(screen.orientation?.lock) && this.media.state.fullscreen && this.media.features.fullscreen && !this.config.pseudo);
+    this.media.tech.polyfill("fullscreen", this.config.viewport || supportsFullscreen(false), this.config.disabled);
+    this.media.tech.polyfill(["fullscreenOrientation", "autoFullscreenOrientation"], IS_MOBILE && isFunc(screen.orientation?.lock) && this.media.state.fullscreen && this.media.features.fullscreen && !this.config.viewport);
   }
 }
 

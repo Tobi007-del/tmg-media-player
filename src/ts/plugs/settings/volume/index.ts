@@ -45,10 +45,10 @@ export class VolumePlug extends BaseSliderPlug<VolumeConfig, VolumeState> {
     // ----------- Listeners
     this.media.on("intent.volume", this.handleVolumeIntent, { capture: true, init: this.ctlr.flags.wired, initType: "set", signal: this.signal }); // #HIGHER-POWER: power arbitration
     this.media.on("intent.muted", this.handleMutedIntent, { capture: true, init: this.ctlr.flags.wired, initType: "set", signal: this.signal }); // #HIGHER-POWER: power arbitration
-    this.media.on("state.volume", (e) => this.handleSliderState(e.value), { init: this.ctlr.flags.wired, signal: this.signal });
+    this.media.on("state.volume", ({ value }) => this.handleSliderState(value), { init: this.ctlr.flags.wired, signal: this.signal });
     // ---- Config ---------
-    this.ctlr.config.on("settings.volume.min", (e) => this.handleMin(e.value), { init: true, signal: this.signal });
-    this.ctlr.config.on("settings.volume.max", (e) => this.handleMax(e.value), { init: true, signal: this.signal });
+    this.ctlr.config.on("settings.volume.min", ({ value }) => this.handleMin(value), { init: true, signal: this.signal });
+    this.ctlr.config.on("settings.volume.max", ({ value }) => this.handleMax(value), { init: true, signal: this.signal });
     this.ctlr.config.on("settings.volume.factor", () => this.setGainTarget(), { signal: this.signal });
     // Post Wiring
     this.ctlr.learn("mute", { fn: this.handleKeyMute }, this.signal);

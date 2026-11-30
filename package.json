@@ -1,9 +1,9 @@
 {
   "name": "tmg-media-player",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "description": "A feature-rich, Web media player implementation for The Movie Garden initiative",
   "author": "Oketade Oluwatobiloba <tobioketade007@gmail.com>",
-  "license": "FSL-1.1-MIT",
+  "license": "SEE LICENSE IN LICENSE.md",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Tobi007-del/tmg-media-player.git"
@@ -80,6 +80,12 @@
       "import": "./dist/components/*.js",
       "require": "./dist/components/*.cjs",
       "default": "./dist/components/*.js"
+    },
+    "./menus/*": {
+      "types": "./dist/menus/*.d.ts",
+      "import": "./dist/menus/*.js",
+      "require": "./dist/menus/*.cjs",
+      "default": "./dist/menus/*.js"
     }
   },
   "scripts": {
@@ -95,7 +101,8 @@
     "release": "changeset publish"
   },
   "files": [
-    "dist"
+    "dist",
+    "COMMERCIAL.md"
   ],
   "devDependencies": {
     "@changesets/cli": "^2.31.0",

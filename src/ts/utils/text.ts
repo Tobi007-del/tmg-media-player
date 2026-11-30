@@ -46,7 +46,7 @@ export function parseVttText(text: string): string {
 }
 
 export function formatVttLine(p: string, maxChars: number): string[] {
-  const state = { tokens: p.replace(/\r\n?/g, "\n").match(/<[^>]+>|\n|[^\S\n]+|[^<\s]+/g) || [], stack: [] as string[], parts: [] as string[], line: "", len: 0, openStr: "", closeStr: "", timeTag: "", lastWasTag: false, pendingSpace: false },
+  const state = { tokens: p.replace(/\r\n?/g, "\n").match(/<[^>]+>|\n|[ \t\f\v]+|[^< \t\f\v\n]+/g) || [], stack: [] as string[], parts: [] as string[], line: "", len: 0, openStr: "", closeStr: "", timeTag: "", lastWasTag: false, pendingSpace: false },
     updateTags = () => ((state.openStr = state.stack.map((n) => `<${n}>`).join("")), (state.closeStr = state.stack.reduceRight((a, n) => a + `</${n.split(".")[0]}>`, ""))),
     flush = () => state.line && (stripTags(state.line) || !state.parts.length) && (state.parts.push(state.line + state.closeStr), (state.line = (state.timeTag || "") + state.openStr), (state.len = 0), (state.lastWasTag = true));
   for (const tok of state.tokens) {
@@ -72,7 +72,7 @@ export function formatVttLine(p: string, maxChars: number): string[] {
       (state.lastWasTag = true), (state.line += tok);
       continue;
     }
-    if (tok[0] <= " ") {
+    if (/^\s+$/.test(tok)) {
       (state.pendingSpace = !!state.line), (state.lastWasTag = false);
       continue;
     }

@@ -11,7 +11,7 @@ export const ORIENTATION_OPTS = [{ value: false, display: "Off" } as const, { va
 
 export const MODES_FULLSCREEN_BUILD: Partial<ModesFullscreenConfig> = {
   disabled: false,
-  pseudo: IS_IOS || !supportsFullscreen(),
+  viewport: IS_IOS || !supportsFullscreen(),
   orientation: {
     options: [...ORIENTATION_OPTS, { value: "landscape", display: "Landscape" } as const, { value: "portrait", display: "Portrait" } as const, { value: "auto", display: "Auto" } as const],
     allowMediaOverride: true,

@@ -1,11 +1,11 @@
 import type { CtlrConfig, CtlrState } from "@defs/config";
 import type { CtlrMedia, MediaIntent, MediaStatus } from "@defs/contract";
-import type { Action } from "@defs/action";
+import type { Action } from "@defs/actions";
 import { TechRegistry, PlugRegistry } from "./registries";
 import { HTML5Tech } from "@techs/html5";
 import type { TechConstructor } from "@techs/base";
 import { PlugConstructor as PC, type BasePlug as Plug } from "@plugs/base";
-import { guardAllMethods, guardMethod } from "@t007/utils";
+import { guardAllMethods, guardMethod, isSameURL } from "@t007/utils";
 import { setTimeout, throttle, cancelTimeout, cancelRAFLoop, RAFLoop, mockAsync, debounce } from "@utils/fn";
 import { getSizeTier, getWindow } from "@utils/dom";
 import { createEl, observeIntersection, observeResize } from "@utils/dom";
@@ -61,7 +61,7 @@ export class Controller {
     this.setReadyState(0), this.setup();
   }
 
-  private async setup(): Promise<void> {
+  protected async setup(): Promise<void> {
     this.connectPlugs(), this.wireTechHandler(), this.wireStateHandler();
     await mockAsync(0), this.setReadyState(1); // wiring the machinery
     this.state.wonce("readyState", () => (!this.media.state.paused ? this.setReadyState(3) : this.media.wonce("state.paused", () => this.setReadyState(3), { signal: this.signal })), { signal: this.signal }); // first play(ed), matters to some
@@ -71,14 +71,14 @@ export class Controller {
 
   public connectPlugs(Plugs = PlugRegistry.getOrdered()): void {
     if (!this.flags.wired) for (const Plug of Plugs) this.plugIn(Plug); // solve the "must wire before tech to capture" or plugs go from "higher power" to slaves on re-connect
-    const plugs = this.flags.wired && Plugs.filter((Plug) => this.config.noPlugList !== "*" && (!this.config.noPlugList.includes(Plug.fullName) || Plug.isCore)).map((Plug) => new Plug(this));
+    const plugs = this.flags.wired && Plugs.filter((Plug) => this.config.plugBlacklist !== "*" && (!this.config.plugBlacklist.includes(Plug.fullName) || Plug.isCore)).map((Plug) => new Plug(this));
     if (plugs) plugs.forEach((plug) => plug.mount?.()), plugs.forEach((plug) => plug.wire?.()); // plugs might rely on others being plugged in
   }
   public disconnectPlugs(): void {
     for (const plug of [...this.plugs.values()].reverse()) plug.destroy();
   }
   public plugIn(Plug: PC, config?: any): this {
-    return this.config.noPlugList !== "*" && (!this.config.noPlugList.includes(Plug.fullName) || Plug.isCore) && new Plug(this, config).setup(), this; // #RESPONSIBLE: no external setup
+    return this.config.plugBlacklist !== "*" && (!this.config.plugBlacklist.includes(Plug.fullName) || Plug.isCore) && new Plug(this, config).setup(), this; // #RESPONSIBLE: no external setup
   }
   public plug<K extends keyof PlugRegistryMap>(fullName: K): InstanceType<PlugRegistryMap[K]> | undefined;
   public plug<T extends Plug = Plug>(fullName: string): T | undefined;
@@ -104,8 +104,7 @@ export class Controller {
         if (techPick) { srcPick = source.src; break; }
       }
     (this.media.state.src = src), (this.media.state.sources = inert(sources)); // for tech fanout accuracy
-    this.useTech(techPick || undefined);
-    if (srcPick !== src && !this.media.features.sources) silence(() => (this.media.intent.src = srcPick!)); // bonus since tech can't handle sources
+    this.useTech(techPick || undefined), srcPick !== src && !this.media.features.sources && silence(() => (this.media.intent.src = srcPick!)); // bonus since tech can't handle sources
   }
   public useTech(TechClass: TechConstructor = HTML5Tech, reload = false): void {
     const prevType = this.media.type;
@@ -115,8 +114,11 @@ export class Controller {
   public get isNativeEl(): boolean {
     return this.media.element === this.media.tech.element;
   }
+  public get isNativeTech(): boolean {
+    return this.media.tech.constructor === HTML5Tech;
+  }
 
-  private wireStateHandler(): void {
+  protected wireStateHandler(): void {
     observeIntersection(this.media.container.parentElement, (entry) => (this.state.parentIntersecting = entry.isIntersecting), this.signal);
     observeIntersection(this.media.container, (entry) => (this.state.mediaIntersecting = entry.isIntersecting), this.signal);
     observeResize(this.media.container, () => fanout(this.state.dimensions.container, getSizeTier(this.media.container)), this.signal);
@@ -138,6 +140,13 @@ export class Controller {
   public fire(eN: string, detail: any = null, el: HTMLElement | EventTarget = this.media.element, bubbles = true, cancelable = true): void {
     eN && el?.dispatchEvent(new CustomEvent(eN, { detail, bubbles, cancelable }));
   }
+  public get toast() {
+    return this.plug("settings.toasts")?.toast;
+  }
+  public get notify() {
+    return this.plug("settings.notifiers")?.notify;
+  }
+
   public when(status: keyof MediaStatus, e?: { path?: string; value?: any }, task: () => any = NOOP, signal = this.media.tech.signal, always = true, _key = status + (e?.path || ""), _value = (!always && this.flags.wired) || this.media.status[status], _log = this.config.devMode && !this.media.status[status]): void {
     const callback = this.guard((v: any, __: any, stall = true) => v && (stall && this.stall.get(_key)?.(), this.stall.delete(_key), _log && this.log(`${e?.path || "-"} stall by ${status}: ${isObj(e?.value, false) ? "{-}" : e?.value ?? "-"}`), task())); // RS(${this.flags.readyState})
     this.stall.get(_key)?.(), _value ? callback(_value, null, false) : this.stall.set(_key, this.media.watch(`status.${status}`, callback, { signal }));
@@ -148,12 +157,6 @@ export class Controller {
     const onClose = this.toast ? this.media.on(`state.${action}`, ({ value }) => value === val && id && t007.toast?.dismiss(id, "instant"), { signal }) : NOOP;
     return (id = this.toast?.(`${label} requires a user gesture`, { tag: `tmg-media-${uncamelize(action, "-")}-gesture`, renotify: true, type: "error", icon, autoClose: 10000, onClose, actions: { [text]: (_, t) => (t.abort(), silence(() => (this.media.intent[action] = val)), this.media.tick(`intent.${action}`)) }, signal })), true;
   } // #EXTRA-MILE: doing the most with the least
-  public get toast() {
-    return this.plug("settings.toasts")?.toast;
-  }
-  public get notify() {
-    return this.plug("settings.notifiers")?.notify;
-  }
 
   public learn(key: string, act: Omit<Action, "id"> = NIL, signal = this.signal, old = this.actions.entries[key] ?? {}): void {
     this.actions.entries[key] = { ...act, ...old, id: key as any, fn: act.fn }; // fn must comes from the registering plug (runtime source of truth), persisted fields (label, logic, notify) survive from old entry
@@ -169,6 +172,7 @@ export class Controller {
     }, act.label ?? act.id);
     return can;
   }
+
   public isLogical(path: string, leaf = false, value = leaf && getPath(this.logicRoot as any, mirror(path, this.logicRoot)), force = false): boolean {
     if (matchPaths(this.actions.blacklist, path) || (!this.config.devMode && matchPaths(this.actions.devlist, path))) return false;
     if (!force && /^media\.(intent|settings)\./.test(path) && !isFeatured(this.media, path.slice(path.lastIndexOf(".") + 1))) return false;
@@ -225,7 +229,7 @@ export class Controller {
     img instanceof HTMLImageElement && img.src !== window.TMG_MEDIA_ALT_IMG_SRC && (img.src = window.TMG_MEDIA_ALT_IMG_SRC!);
   }
   public setCanvasFallback(canvas: HTMLCanvasElement, ctx?: CanvasRenderingContext2D | null, callback = (img = this.altImg) => ctx?.drawImage((this.altImg = img)!, 0, 0, canvas.width, canvas.height)): void {
-    const _img = canvas && (this.altImg && this.altImg.src === window.TMG_MEDIA_ALT_IMG_SRC ? callback() : createEl("img", { src: window.TMG_MEDIA_ALT_IMG_SRC, onload: () => callback(_img as HTMLImageElement) }));
+    const _img = canvas && (this.altImg && isSameURL(this.altImg.src, window.TMG_MEDIA_ALT_IMG_SRC) ? callback() : createEl("img", { src: window.TMG_MEDIA_ALT_IMG_SRC, onload: () => callback(_img as HTMLImageElement) }));
   }
   private altImg?: HTMLImageElement;
 
@@ -233,7 +237,7 @@ export class Controller {
     this.mutating = true; // destruction will mutate, raise flag
     this.setReadyState(-1), this.ac.abort("[TMG Controller] Instance annihilation"), this.cancelRAFLoops();
     this.media.tech.destroy(), this.disconnectPlugs();
-    const el = this.config.safeDetach ? cloneMedia(this.media.element) : this.media.element;
+    const el = this.config.cloneOnDetach ? cloneMedia(this.media.element) : this.media.element;
     this.state.destroy(), this.config.destroy(), this.media.destroy();
     return nuke(this), el;
   }

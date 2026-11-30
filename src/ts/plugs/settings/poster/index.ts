@@ -42,8 +42,8 @@ export class PosterPlug extends BasePlug<PosterConfig, PosterState> {
     this.media.on("state.src", () => this.syncState(true), { signal: this.signal });
     this.media.on("state.poster", ({ value }) => this.syncSrc(value), { init: this.ctlr.flags.wired, signal: this.signal });
     this.media.on("state.paused", ({ value }) => !value && this.config.eager && this.syncState(false), { init: this.ctlr.flags.wired, signal: this.signal });
-    this.media.on("state.currentTime", (e) => (!this.config.eager || e.value) && this.ctlr.when("loadedData", e, () => this.syncState(false), this.signal), { init: this.ctlr.flags.wired, signal: this.signal }); // if strict, sets hides like html5, light Plug blocks
-    this.media.on("status.loadedData", (e) => e.value && this.autoGenerate(), { init: this.ctlr.flags.wired, signal: this.signal });
+    this.media.on("state.currentTime", (e) => (!this.config.eager || e.value) && !e.silent && this.ctlr.when("loadedData", e, () => this.syncState(false), this.signal), { init: this.ctlr.flags.wired, signal: this.signal }); // if strict, sets hides like html5, light Plug blocks
+    this.media.on("status.loadedData", ({ value }) => value && this.captureFrame(), { init: this.ctlr.flags.wired, signal: this.signal });
     for (const k of ["ended", "teasing"] as const) this.media.on(`status.${k}`, this.syncView, { signal: this.signal });
     // Post Wiring
     super.wire();
@@ -67,9 +67,9 @@ export class PosterPlug extends BasePlug<PosterConfig, PosterState> {
     return (this.state.visible = !this.media.status.teasing && (bool || (this.config.eager && this.media.status.ended)));
   }
 
-  public async autoGenerate(): Promise<void> {
+  public async captureFrame(): Promise<void> {
     const url = this.media.state.poster;
-    if (!this.config.allowAutoGenerate || !this.ctlr.isNativeEl || this.media.type === "audio" || (url && !url.endsWith(this.ctlr.hash))) return;
+    if (!this.config.autoCapture || !this.ctlr.isNativeEl || this.media.type === "audio" || (url && !url.endsWith(this.ctlr.hash))) return;
     const frame = await this.ctlr.plug("settings.frame")?.extract("", this.ctlr.config.light.preview.max);
     silence(() => (this.media.intent.poster = frame?.url ? frame.url + this.ctlr.hash : "")), url && URL.revokeObjectURL(url.replace(this.ctlr.hash, ""));
   }
@@ -90,5 +90,11 @@ declare module "@defs/registries" {
 declare module "@defs/config" {
   interface Settings {
     poster: PosterConfig;
+  }
+}
+
+declare module "sia-reactor" {
+  interface ReactorMeta {
+    silent?: boolean; // incase temporal ain't augmented
   }
 }

@@ -18,7 +18,6 @@ export class HLSTech extends HTML5Tech {
     return MSE_ENABLED && HLS_EXTENSIONS.test(src);
   }
   public host: Hls | null = null;
-  public hostSrc: string | null = null;
   protected readonly isAlien: boolean = true;
   constructor(ctlr: Controller, features?: MediaFeatures) {
     // prettier-ignore
@@ -41,8 +40,7 @@ export class HLSTech extends HTML5Tech {
         HLS = ((window as any).Hls ?? (await loadResource(window.TMG_HLS_JS_SRC!, "script"), (window as any).Hls)) as typeof Hls;
       if (!this.signal || this.signal.aborted) return; // src may have changed during the `await`
       if (!HLS?.isSupported()) return this.ctlr.notice("HLS is not supported in this browser", "error", null);
-      this.hostSrc = src;
-      this.host = new HLS({ autoStartLoad: true, startPosition: this.config[this.ctlr.gospel].currentTime, enableWorker: isAudio, defaultAudioCodec: isAudio ? "mp4a.40.2" : undefined }); // tells hls.js to behave if it's an audio-only manifest
+      this.host = new HLS({ autoStartLoad: true, startPosition: this.settings.time.start || undefined, enableWorker: isAudio, defaultAudioCodec: isAudio ? "mp4a.40.2" : undefined }); // tells hls.js to behave if it's an audio-only manifest
       // Status & State (Bulk Wiring)
       this.host.on(HLS.Events.MEDIA_ATTACHED, () => this.host!.loadSource(src));
       this.host.on(HLS.Events.MANIFEST_PARSED, (_, data) => {
@@ -60,7 +58,7 @@ export class HLSTech extends HTML5Tech {
       this.host.on(HLS.Events.LEVEL_SWITCHED, (_, data) => (this.config.state.currentLevel = data.level));
       this.host.on(HLS.Events.LEVEL_LOADED, (_, data) => (this.config.status.isLive = data.details.live));
       this.host.on(HLS.Events.FRAG_PARSING_METADATA, (_, data) => {
-        if (!this.config.settings.metadata.allowMediaOverride) return;
+        if (!this.config.settings.metadata.allowMediaFallback) return;
         const chapters = this.config.settings.metadata.chapterInfo;
         let updated = false;
         for (const s of data.samples) if ((s as any).type === "TIT2" || (s as any).info === "TIT2" || (s as any).key === "T1T2") if (!chapters.find((c) => c.startTime === s.pts)) chapters.push({ title: new TextDecoder("utf-8").decode(s.data).replace(/\0/g, "").trim(), startTime: s.pts }), (updated = true); // supports minor versions
@@ -97,7 +95,7 @@ export class HLSTech extends HTML5Tech {
   // ===========================================================================
   protected override handleSrcIntent(e: REvent<CtlrMedia, "intent.src">): void {
     if (e.resolved) return;
-    !isSameURL(this.hostSrc, e.value) && this.initHost(e.value);
+    if (!isSameURL(this.hostSrc, e.value)) this.flush(), this.initHost((this.hostSrc = e.value));
     e.resolve(this.name);
   }
   protected handleCurrentLevelIntent(e: REvent<CtlrMedia, "intent.currentLevel">): void {

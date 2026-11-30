@@ -1,10 +1,10 @@
 import type { CtlrConfig, CtlrState } from "@defs/config";
 import { CTX, type DeepPartial } from "sia-reactor";
-import { ACTIONS_ENTRIES } from "./actions";
+import { ACTION_ENTRIES } from "./actions";
 
 export const CONFIG_BUILD: DeepPartial<CtlrConfig> = {
   actions: {
-    entries: ACTIONS_ENTRIES,
+    entries: ACTION_ENTRIES,
     devlist: [
       /media\.intent\.(preload|crossOrigin|controls)/,
       /media\.settings\.(defaultMuted|defaultPlaybackRate|flushKeys)/,
@@ -38,7 +38,7 @@ export const CONFIG_BUILD: DeepPartial<CtlrConfig> = {
   },
   devMode: CTX.isDevEnv,
   courtesy: "TMG",
-  noPlugList: ["settings.persist"], // dev: "settings.persist"
+  plugBlacklist: ["settings.persist"], // dev: "settings.persist"
 };
 
 export const STATE_BUILD: CtlrState = {

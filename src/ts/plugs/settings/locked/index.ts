@@ -42,7 +42,7 @@ export class LockedPlug extends BasePlug<LockedConfig, LockedState> {
   }
 
   protected enter(): void {
-    this.ctlr.plug("settings.panel")?.exitMore();
+    this.ctlr.plug("settings.panel")?.hideMore();
     this.container ?? this.ctlr.DOM.content?.insertAdjacentElement("afterend", (this.container = createEl("div", { className: "tmg-media-locked-container tmg-media-cover tmg-media-fill tmg-media-no-pointer tmg-media-curve", innerHTML: `<div class="tmg-media-locked-wrapper"><p>Screen Locked</p><p>Tap to Unlock</p></div>` })));
     this.control ??= ComponentRegistry.init("screenLock", this.ctlr);
     setTimeout(this.showOverlay, 0, this.signal);
@@ -75,7 +75,7 @@ export class LockedPlug extends BasePlug<LockedConfig, LockedState> {
 
   public delayOverlay(): void {
     clearTimeout(this.lockOverlayDelayId);
-    this.lockOverlayDelayId = setTimeout(this.hideOverlay, this.settings.overlay.delay, this.signal);
+    this.lockOverlayDelayId = setTimeout(this.hideOverlay, this.settings.overlay.autoHide, this.signal);
   }
 
   public syncFeatures(): void {

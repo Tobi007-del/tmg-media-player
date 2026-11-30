@@ -22,7 +22,6 @@ export class VimeoTech extends BaseTech<HTMLIFrameElement> {
     return MATCH_URL_VIMEO.test(src);
   }
   public host: Player | null = null;
-  public hostSrc: string | null = null;
   public hostDiv: HTMLDivElement;
   public hostHTML = `<iframe class="tmg-foreign-host tmg-vimeo-host" credentialless="true" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share;"></iframe>`;
   constructor(ctlr: Controller, features?: MediaFeatures) {
@@ -59,7 +58,7 @@ export class VimeoTech extends BaseTech<HTMLIFrameElement> {
       this.element = this.hostDiv.querySelector("iframe")!;
       this.el.src = `https://player.vimeo.com/video/${id}?${new URLSearchParams({ autoplay: +(truth.autoplay || !truth.paused), controls: +truth.controls, loop: +truth.loop, muted: +truth.muted, playsinline: +truth.playsInline, dnt: truth.crossOrigin === "use-credentials" ? 0 : 1, transparent: 1, pip: 1, h } as any).toString()}`; // Do Not Track = Privacy Mode
       (this.el as any).tmgPlayer = this.config.element.tmgPlayer; // ref is maintained
-      this.host = new (window as any).Vimeo.Player(this.el, { url: (this.hostSrc = url) }) as Player;
+      this.host = new (window as any).Vimeo.Player(this.el, { url }) as Player;
       for (const e of VIMEO_EVENTS) this.host.on(e, (data) => this.handleHostStateChange(e, data)); // EXHAUSTIVE EVENT ROUTING: Mapping every documented Vimeo event
       await this.host.ready(), (this.config.status.hostReady = true);
       this.setInitInfo();
@@ -130,7 +129,7 @@ export class VimeoTech extends BaseTech<HTMLIFrameElement> {
   // --- Core Intents ---
   protected handleSrcIntent(e: REvent<CtlrMedia, "intent.src">): void {
     if (e.resolved) return;
-    if (!isSameURL(this.hostSrc, e.value)) this.flush(), this.fetchEmbedData(e.value), this.initHost(e.value);
+    if (!isSameURL(this.hostSrc, e.value)) this.flush(), this.fetchEmbedData(e.value), this.initHost((this.hostSrc = e.value));
     e.resolve(this.name);
   }
   protected handleCurrentTimeIntent(e: REvent<CtlrMedia, "intent.currentTime">): void {
@@ -207,8 +206,7 @@ export class VimeoTech extends BaseTech<HTMLIFrameElement> {
   private durationSeq = 0;
   private durationSrc = "";
   protected handleHostStateChange(evt: (typeof VIMEO_EVENTS)[number], data: any): void {
-    const { state: s, status: st, settings: set } = this.config;
-    // console.log("Vimeo Event:", evt, data);
+    const { state: s, status: st, settings: set } = this.config; // console.log("Vimeo Event:", evt, data);
     switch (evt) {
       case "loaded":
         this.setInitInfo();
@@ -313,7 +311,7 @@ export class VimeoTech extends BaseTech<HTMLIFrameElement> {
     this.host.getPlayed().then((played) => (this.config.status.played = createTimeRanges(played)));
     this.host.getBuffered().then((buffered) => (this.config.status.buffered = createTimeRanges(buffered)));
     this.host.getSeekable().then((seekable) => (this.config.status.seekable = createTimeRanges(seekable)));
-    this.host.getChapters().then((chapters, meta = this.config.settings.metadata) => meta.allowMediaOverride && chapters.length && (meta.chapterInfo = inert(chapters))); // chapter "cuechange" over to u; truth
+    this.host.getChapters().then((chapters, meta = this.config.settings.metadata) => meta.allowMediaFallback && chapters.length && (meta.chapterInfo = inert(chapters))); // chapter "cuechange" over to u; truth
     this.host.getTextTracks().then((tracks) => (this.config.status.textTracks = inert(tracks)));
     this.host.getAudioTracks().then((tracks) => (this.config.status.audioTracks = inert(tracks)));
     this.host.getQualities().then((qualities) => {
@@ -324,13 +322,13 @@ export class VimeoTech extends BaseTech<HTMLIFrameElement> {
     Promise.all([this.host.getVideoWidth().catch(() => 1920), this.host.getVideoHeight().catch(() => 1080)]).then(([w, h]) => ((this.config.status.videoWidth = w), (this.config.status.videoHeight = h))), this.syncMetadata();
   }
   public syncMetadata(data: any = {}, meta = this.config.settings.metadata): void {
-    meta.allowMediaOverride && fanout(meta, { title: data.title && data.title !== meta.title ? data.title : undefined, artist: data.author_name && data.author_name !== meta.artist ? data.author_name : undefined, profile: meta.profile ? undefined : "https://i.vimeocdn.com/favicon/main-touch_180.png", links: { artist: data.author_url && data.author_url !== meta.links.artist ? data.author_url : undefined, title: data.video_id ? `https://vimeo.com/${data.video_id}` : undefined, profile: meta.links?.profile ? undefined : "https://vimeo.com" } }, { skipUndef: true, txLabel: "Vimeo Metadata Override" });
+    meta.allowMediaFallback && fanout(meta, { title: !meta.title && data.title ? data.title : undefined, artist: !meta.artist && data.author_name ? data.author_name : undefined, profile: !meta.profile ? "https://i.vimeocdn.com/favicon/main-touch_180.png" : undefined, links: { artist: !meta.links.artist && data.author_url ? data.author_url : undefined, title: !meta.links.title && data.video_id ? `https://vimeo.com/${data.video_id}` : undefined, profile: !meta.links.profile ? "https://vimeo.com" : undefined } }, { skipUndef: true, txLabel: "Vimeo Metadata Fallback" });
   }
   public fetchEmbedData(url = ""): void {
-    if (!this.config.settings.metadata.allowMediaOverride) return;
+    if (!this.config.settings.metadata.allowMediaFallback) return;
     const seq = ++this.posterSeq;
     // prettier-ignore
-    fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(url)}`).then((r) => r.json()).then((d) => seq === this.posterSeq && ((this.config.state.poster = d.thumbnail_url?.replace(/_\d+x\d+/, "")), this.syncMetadata(d))).catch(() => this.syncMetadata());
+    fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(url)}`).then((r) => r.json()).then((d) => seq === this.posterSeq && ((this.config.state.poster ||= d.thumbnail_url?.replace(/_\d+x\d+/, "")), this.syncMetadata(d))).catch(() => this.syncMetadata());
   }
   private posterSeq = 0;
   protected destroyHost(): void {

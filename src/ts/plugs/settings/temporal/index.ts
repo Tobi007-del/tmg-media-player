@@ -98,16 +98,16 @@ declare module "@defs/config" {
   }
 }
 
-declare module "sia-reactor" {
-  interface ReactorMeta {
-    ai?: boolean;
-    tx?: Transaction | null;
-  }
-}
-
 declare module "@defs/contract" {
   interface MediaFeaturesExt {
     temporalUndo: boolean;
     temporalRedo: boolean;
+  }
+}
+
+declare module "sia-reactor" {
+  interface ReactorMeta {
+    ai?: boolean;
+    tx?: Transaction | null;
   }
 }

@@ -56,12 +56,16 @@
   line-height: 1;
   -webkit-text-stroke: 0.5px var(--tmg-media-brand-color);
 }
+.tmg-media-next-title-wrapper {
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
 .tmg-media-next-title {
   font-weight: 700;
-  text-overflow: ellipsis;
-  word-break: break-all;
   white-space: pre;
-  overflow: hidden;
+  overflow: auto hidden;
+  scrollbar-width: none;
 }
 .tmg-media-next-artist {
   font-size: 75%;

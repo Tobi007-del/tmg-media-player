@@ -77,18 +77,14 @@
   filter: drop-shadow(0 0 calc(var(--tmg-media-current-unit) * 0.08) rgb(from var(--tmg-media-brand-accent-color) r g b / 0.75)) drop-shadow(0 0 calc(var(--tmg-media-current-unit) * 0.25) rgb(from var(--tmg-media-brand-color) r g b / 0.75));
 }
 .tmg-media-live-badge::before {
-  --pulse-color: #757575;
   content: "";
   display: inline-block;
   width: 0.8ch;
   height: 0.8ch;
   border-radius: 50%;
-  background-color: var(--pulse-color);
+  background-color: var(--tmg-media-current-pulse-color);
   margin-right: 0.7ch;
   vertical-align: 4%;
-}
-.tmg-media-live-badge.tmg-media-control-live::before {
-  --pulse-color: red;
 }
 .tmg-media-container:not(.tmg-media-paused) .tmg-media-live-badge::before {
   animation: tmg-live-pulse calc(var(--tmg-media-notifier-animation-time) * 2) infinite ease-in-out;

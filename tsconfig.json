@@ -24,6 +24,7 @@
       "@utils/*": ["./src/ts/utils/*"],
       "@consts/*": ["./src/ts/consts/*"],
       "@components/*": ["./src/ts/components/*"],
+      "@menus/*": ["./src/ts/menus/*"],
       "@styles/*": ["./src/css/*"]
     }
   },

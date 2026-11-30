@@ -30,10 +30,10 @@ export class BrightnessPlug extends BaseSliderPlug<BrightnessConfig, BrightnessS
     // ----------- Listeners
     this.media.on("intent.brightness", this.handleBrightnessIntent, { capture: true, init: this.ctlr.flags.wired, initType: "set", signal: this.signal }); // #HIGHER-POWER: power arbitration
     this.media.on("intent.dark", this.handleDarkIntent, { capture: true, init: this.ctlr.flags.wired, initType: "set", signal: this.signal }); // #HIGHER-POWER: power arbitration
-    this.media.on("state.brightness", (e) => this.handleSliderState(e.value), { init: this.ctlr.flags.wired, signal: this.signal });
+    this.media.on("state.brightness", ({ value }) => this.handleSliderState(value), { init: this.ctlr.flags.wired, signal: this.signal });
     // ---- Config ---------
-    this.ctlr.config.on("settings.brightness.min", (e) => this.handleMin(e.value), { init: true, signal: this.signal });
-    this.ctlr.config.on("settings.brightness.max", (e) => this.handleMax(e.value), { init: true, signal: this.signal });
+    this.ctlr.config.on("settings.brightness.min", ({ value }) => this.handleMin(value), { init: true, signal: this.signal });
+    this.ctlr.config.on("settings.brightness.max", ({ value }) => this.handleMax(value), { init: true, signal: this.signal });
     // Post Wiring
     this.ctlr.learn("dark", { fn: this.handleKeyDark }, this.signal);
     this.ctlr.learn("brightnessUp", { fn: this.handleKeyBrightnessUp, keyboard: { phase: "keydown" } }, this.signal);

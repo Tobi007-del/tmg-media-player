@@ -3,7 +3,7 @@ import type { MetadataConfig } from "./types";
 import { METADATA_BUILD } from "./build";
 import type { CtlrMedia } from "@defs/contract";
 import { type REvent } from "sia-reactor";
-import { capitalize, isSameURL } from "@utils/str";
+import { capitalize } from "@utils/str";
 import { queryPictureInPicture } from "@utils/dom";
 
 export class MetadataPlug extends BasePlug<MetadataConfig> {
@@ -17,7 +17,7 @@ export class MetadataPlug extends BasePlug<MetadataConfig> {
     this.media.watch("settings.metadata.profile", (v) => (this.settings.controlPanel.profile = v), { init: this.ctlr.flags.wired && "auto", signal: this.signal });
     // --------- Listeners
     this.media.on("state.paused", ({ value }) => !value && this.syncSession(), { signal: this.signal });
-    this.media.on("state.poster", ({ value }) => this.media.settings.metadata.allowMediaOverride && !this.media.settings.metadata.artwork.some((w) => isSameURL(w.src, value)) && (this.media.settings.metadata.artwork = value ? [{ src: value }] : []), { init: this.ctlr.flags.wired, signal: this.signal });
+    this.media.on("state.poster", ({ value: src }, m = this.media.settings.metadata) => m.allowMediaFallback && (!m.artwork.length || m.artwork[0].src.endsWith(this.ctlr.hash)) && (m.artwork = src ? [{ src }] : []), { init: this.ctlr.flags.wired, signal: this.signal });
     this.media.on("settings.metadata.links.title", this.handleMetadataLinksSetting, { init: this.ctlr.flags.wired, signal: this.signal });
     this.media.on("settings.metadata.links.artist", this.handleMetadataLinksSetting, { init: this.ctlr.flags.wired, signal: this.signal });
     this.media.on("settings.metadata.links.profile", this.handleMetadataLinksSetting, { init: this.ctlr.flags.wired, signal: this.signal });

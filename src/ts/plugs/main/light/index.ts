@@ -85,8 +85,8 @@ export class LightPlug extends BasePlug<LightConfig> {
     if (!this.config.disabled) (this.cache.currentTime = this.cache.muted = undefined), (this.config.preview.tease = this.config.preview.tease); // force trigger
   }
 
-  protected eject(): void {
-    if (!this.config.disabled) this.stall(), (this.config.disabled = true), this.ctlr.config.tick("light.disabled");
+  protected eject(paused = false): void {
+    if (!paused && !this.config.disabled) this.stall(), (this.config.disabled = true), this.ctlr.config.tick("light.disabled");
   }
   protected stall(btn = inBoolArrOpt(this.config.controls, this.config.stallControl) ? this.ctlr.plug("settings.controlPanel")?.compEl(this.config.stallControl) : null): void {
     this.ctlr.plug("settings.overlay")?.show(), btn && this.media.container.classList.add("tmg-media-stall");

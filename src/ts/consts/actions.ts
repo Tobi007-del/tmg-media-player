@@ -1,6 +1,8 @@
-import { Action } from "@defs/action";
+import { Action } from "@defs/actions";
 
-export const ACTIONS_DICT = {
+export const ACTION_LOGIC_OPS = ["set", "increment", "decrement", "toggle"] as const;
+
+export const ACTION_DICT = {
   // --- Keyboard-only actions (no default voice triggers; path router covers voice) ---
   playPause: { label: "Playback: Play or Pause" },
   previous: { label: "Playback: Previous or Restart", notify: "mediaPrevious", gates: ["previousItem"] },
@@ -24,7 +26,6 @@ export const ACTIONS_DICT = {
   captionsFontSizeDown: { label: "Captions: Font size decrease", gates: ["textVisible"] },
   captionsFontFamily: { label: "Captions: Font family rotate", gates: ["textVisible"] },
   captionsFontWeight: { label: "Captions: Font weight rotate", gates: ["textVisible"] },
-  captionsFontVariant: { label: "Captions: Font variant rotate", gates: ["textVisible"] },
   captionsFontOpacity: { label: "Captions: Font opacity rotate", gates: ["textVisible"] },
   captionsBackgroundOpacity: { label: "Captions: Background opacity rotate", gates: ["textVisible"] },
   captionsWindowOpacity: { label: "Captions: Window opacity rotate", gates: ["textVisible"] },
@@ -46,7 +47,7 @@ export const ACTIONS_DICT = {
   timeFormat: { label: "Time: Format rotate" },
   timeMode: { label: "Time: Mode switch" },
   // --- Compound (voice|time)-only actions (voice engine meta, path router can't reach these) ---
-  reload: { label: "Reload player", zen: true },
+  reload: { label: "Reload media", zen: true },
   skipAd: { label: "Skip advertisement", zen: true, gates: ["adSkip"] },
   temporalUndo: { label: "Time travel: Undo", zen: true, gates: ["temporalUndo"] },
   temporalRedo: { label: "Time travel: Redo", zen: true, gates: ["temporalRedo"] },
@@ -64,7 +65,7 @@ export const ACTIONS_DICT = {
   voiceToggleOff: { label: "Voice: Turn off", zen: true },
 } as const satisfies Record<string, Omit<Action, "id">>;
 
-export const ACTIONS_ENTRIES: Record<string, Action> = {};
-for (const k of Object.keys(ACTIONS_DICT)) ACTIONS_ENTRIES[k] = { id: k as Action["id"], ...ACTIONS_DICT[k as Action["id"]] };
+export const ACTION_ENTRIES: Record<string, Action> = {};
+for (const k of Object.keys(ACTION_DICT)) ACTION_ENTRIES[k] = { id: k as Action["id"], ...ACTION_DICT[k as Action["id"]] };
 
 export const NEW_ACTIONS: Action["id"][] = ["ai", "aiStop"];

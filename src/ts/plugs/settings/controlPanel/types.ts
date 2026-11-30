@@ -38,6 +38,6 @@ export interface ControlPanelConfig {
     thumb: UISettings<boolean | "auto">;
   };
   progressBar: boolean;
-  bigVisible: boolean;
+  showBigBtns: boolean;
   draggable: ControlPanelDraggable;
 }

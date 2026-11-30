@@ -9,3 +9,6 @@ dist/
 .DS_Store
 .vscode/
 *.log
+
+# Private commercial kit
+premium_kit/

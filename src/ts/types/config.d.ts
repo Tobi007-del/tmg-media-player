@@ -1,5 +1,5 @@
 import type { MediaReport } from "./contract";
-import type { Action } from "./action";
+import type { Action } from "./actions";
 import type { Dimensions } from "./generics";
 import type { TechRegistryMap, PlugRegistryMap } from "@defs/registries";
 
@@ -19,8 +19,8 @@ export interface CtlrConfig {
   devMode: boolean;
   disabled: boolean;
   courtesy: string; // media player courtesy, e.g. YouTube, Vimeo, etc.
-  safeDetach: boolean; // detach issues, e.g src reset -> freezing, etc.
-  noPlugList: "*" | Array<keyof PlugRegistryMap>; // for non-core plugs
+  cloneOnDetach: boolean; // detach issues, e.g src reset → freezing, etc.
+  plugBlacklist: "*" | Array<keyof PlugRegistryMap>; // for non-core plugs
 } // Use Deep Partial Util where applicable
 
 export interface CtlrState {

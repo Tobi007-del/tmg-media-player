@@ -1,5 +1,23 @@
 # tmg-media-player
 
+## 1.0.3
+
+### Patch Changes
+
+- Captions bug fixes
+
+## 1.0.2
+
+### Patch Changes
+
+- Poster & timing bug fixes
+
+## 1.0.1
+
+### Patch Changes
+
+- directory restructuring and licensing standardization
+
 ## 1.0.0
 
 ### Major Changes

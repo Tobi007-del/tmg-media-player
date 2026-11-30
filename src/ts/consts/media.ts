@@ -1,6 +1,7 @@
 import { createTimeRanges } from "@utils/time";
 import type { MediaIntent, MediaState, MediaStatus, MediaSettings, MediaReport } from "@defs/contract";
 import { DeepPartial } from "sia-reactor";
+import { deepClone } from "sia-reactor/utils";
 
 // DEFAULT STATE (The Reality)
 export const MEDIA_STATE_BUILD: Partial<MediaState> = {
@@ -127,7 +128,7 @@ export const MEDIA_SETTINGS_BUILD: Partial<MediaSettings> = {
       artist: "",
       profile: "",
     },
-    allowMediaOverride: true,
+    allowMediaFallback: true,
   },
   protection: null,
   // Live Content
@@ -159,6 +160,6 @@ export const MEDIA_ITEM_BUILD: DeepPartial<MediaReport> = {
     isLive: MEDIA_STATUS_BUILD.isLive, // me too
   },
   settings: {
-    metadata: MEDIA_SETTINGS_BUILD.metadata as any,
+    metadata: deepClone(MEDIA_SETTINGS_BUILD.metadata as any),
   },
 };

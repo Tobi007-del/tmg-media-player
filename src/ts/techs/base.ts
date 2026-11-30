@@ -4,7 +4,7 @@ import type { CtlrMedia, MediaFeatures } from "@defs/contract";
 import { type REvent, type Reactive, ListenerOptionsTuple } from "sia-reactor";
 import { deepClone, fanout, force } from "sia-reactor/utils";
 import { silence } from "sia-reactor/modules";
-import { getMediaStatus, isFeatured } from "@utils/media";
+import { isFeatured } from "@utils/media";
 import { capitalize } from "@utils/str";
 import { isArr, isBool, isNum } from "@utils/obj";
 import { setTimeout } from "@utils/fn";
@@ -31,6 +31,7 @@ export abstract class BaseTech<El extends HTMLElement = HTMLElement> extends Con
   }
   public wired = false; // for light checks where needed
   public cache?: Pick<CtlrMedia, CacheKey> | null; // for pseudo media, e.g. ads
+  public hostSrc: string | null = null;
   public readonly caching: boolean = false; // turn on for caching logic
   public readonly evtOpts: { EL: AddEventListenerOptions; CONFIG: ListenerOptionsTuple } = { EL: { capture: true, signal: this.signal }, CONFIG: { capture: true, signal: this.signal } };
   public readonly features!: MediaFeatures;
@@ -81,14 +82,12 @@ export abstract class BaseTech<El extends HTMLElement = HTMLElement> extends Con
     // Variables Assignments
     (this.el as any).tmgPlayer = this.config.element.tmgPlayer; // ref is maintained if element was replaced in mount
     // Config Listeners
-    this.config.on("intent", this.handleWrite, this.evtOpts.CONFIG), this.config.on("settings", this.handleWrite, this.evtOpts.CONFIG); // protecting everybody
-    // Bulk Wiring
+    for (const k of ["intent", "settings"] as const) this.config.on(k, this.handleWrite, this.evtOpts.CONFIG); // protecting everybody
     this.wireSrc(), this.wireCurrentTime(), this.wireDuration(), this.wirePaused(), this.wireEnded(), this.wireFeatures();
     // Post Wiring
-    !this.hibernated && (this.ctlr.flags.wired || !this.ctlr.isNativeEl) && this.flush();
-    !this.ctlr.flags.wired && force(() => fanout(this.config.status, { ...this.config.status, ...(this.ctlr.isNativeEl && getMediaStatus(this.el as any, true)) }, { skipUndef: true })); // async init proof
-    silence(() => (fanout(this.config.intent, this.config[this.ctlr.gospel]), fanout(this.config.settings))); // contemplating intent only
-    force(() => this.config.tick(), !this.ctlr.flags.wired), (this.wired = true); // state isn't volatile but it must touch
+    this.ctlr.flags.wired && this.config.tick(srcPaths); // run trigger now to prevent batch payload pollution after
+    force(() => silence(() => (fanout(this.config.intent, this.config[this.ctlr.gospel]), fanout(this.config.settings), this.config.tick([...srcPaths, "*"]))), !this.ctlr.flags.wired);
+    this.wired = true; // state isn't volatile but it must touch
   }
   // --- THE CORE 5 (Media "Must Haves") ---
   protected abstract wireSrc(): void;
@@ -100,8 +99,8 @@ export abstract class BaseTech<El extends HTMLElement = HTMLElement> extends Con
   protected wireFeatures(): void {
     this.config.on("features", this.handleFeatures, { init: true, signal: this.signal });
   }
-  protected wireFeature(feature: keyof MediaFeatures): void {
-    if (!this.wiredSet.has(feature)) this.wiredSet.add(feature), (this as any)[`wire${capitalize(feature)}`]?.();
+  protected wireFeature(key: keyof MediaFeatures): void {
+    if (!this.wiredSet.has(key)) this.wiredSet.add(key), (this as any)[`wire${capitalize(key)}`]?.();
   }
   // Track Switching Wiring
   protected wireCurrentChapter(): void {
@@ -109,7 +108,7 @@ export abstract class BaseTech<El extends HTMLElement = HTMLElement> extends Con
     this.config.on("intent.currentChapter", this.handleCurrentChapterIntent, this.evtOpts.CONFIG);
     this.config.on("state.currentTime", this.onCurrentTimeState, this.evtOpts.CONFIG), this.onCurrentTimeState();
   }
-  // ive Content Wiring
+  // Live Content Wiring
   protected wireLive(): void {
     this.config.on("intent.live", this.handleLiveIntent, this.evtOpts.CONFIG);
     this.config.watch("status.isLive", this.onIsLiveStatus, this.evtOpts.CONFIG), this.onIsLiveStatus();
@@ -121,7 +120,7 @@ export abstract class BaseTech<El extends HTMLElement = HTMLElement> extends Con
     if (type === "init") for (const feature of Object.keys(target.value)) this.wireFeature(feature as keyof MediaFeatures);
   }
   protected handleWrite(e: REvent<CtlrMedia, "intent" | "settings">): void {
-    if (e.type === "update" && !isFeatured(this.config, e.target.key as keyof MediaFeatures)) return e.reject(this.name), e.stopImmediatePropagation(); // (`&& (e.value || !this.ctlr.flags.wired)` = turn off at runtime) -> polyfill()
+    if (e.type === "update" && !isFeatured(this.config, e.target.key as keyof MediaFeatures)) return e.reject(this.name), e.stopImmediatePropagation(); // (`&& (e.value || !this.ctlr.flags.wired)` = turn off at runtime) → polyfill()
   }
   protected handleCurrentChapterIntent(e: REvent<CtlrMedia, "intent.currentChapter">): void {
     if (e.resolved || !this.wired) return void (!e.resolved && e.resolve(this.name));
@@ -138,18 +137,18 @@ export abstract class BaseTech<El extends HTMLElement = HTMLElement> extends Con
   // Dog Feeders
   protected onCurrentTimeState(): void {
     const time = this.config.state.currentTime; // VIRTUAL truth
-    if (time === this.lastTime) return;
+    if (time === this.prevTime) return;
     const chapters = this.config.settings.metadata.chapterInfo;
     if (chapters.length) this.config.state.currentChapter = getMediaChapter(chapters, time);
-    this.lastTime = time;
+    this.prevTime = time;
   }
-  private lastTime = -1;
+  private prevTime = -1;
   protected onIsLiveStatus(v = this.media.status.isLive): void {
     this.config.features.live = v;
   }
 
   // === HELPERS ===
-  protected flush(): void {
+  public flush(): void {
     for (const path of this.config.settings.flushKeys.status) this.config.status[path] = deepClone(MEDIA_STATUS_BUILD[path]) as never;
     for (const path of this.config.settings.flushKeys.state) this.config.state[path] = deepClone(MEDIA_STATE_BUILD[path]) as never;
   }
@@ -159,7 +158,8 @@ export abstract class BaseTech<El extends HTMLElement = HTMLElement> extends Con
   } // #EXTRA-MILE: doing the most with the least
 }
 
-export const cacheKeys = ["state", "status", "settings", "features"] as const;
+export const cacheKeys = ["state", "status", "settings", "features"] as const,
+  srcPaths = ["intent.src", "intent.sources", "settings.srcObject"] as const;
 
 export type CacheKey = (typeof cacheKeys)[number];
 
@@ -168,3 +168,6 @@ declare module "@defs/contract" {
     hostReady: boolean;
   }
 }
+
+// 88: !this.ctlr.flags.wired && force(() => fanout(this.config.status, { ...this.config.status, ...(this.ctlr.isNativeEl && getMediaStatus(this.el as any, true)) }, { skipUndef: true })); // async init proof
+// 89: !this.dormant && (this.ctlr.flags.wired || !this.ctlr.isNativeEl) && this.flush();

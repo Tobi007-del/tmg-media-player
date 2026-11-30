@@ -60,7 +60,7 @@ export const CONTROL_PANEL_BUILD: DeepPartial<ControlPanelConfig> = {
     formatTooltip: (v: number) => `${Math.round(v)}%`,
   },
   progressBar: IS_MOBILE,
-  bigVisible: IS_MOBILE,
+  showBigBtns: IS_MOBILE,
   // draggable: CONTROL_PANEL_DRAGGABLE_BUILD,
 };
 
