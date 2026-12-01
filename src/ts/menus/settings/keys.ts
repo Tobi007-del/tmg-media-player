@@ -44,6 +44,7 @@ export const getSettingsKeysMenu = (plug: KeysPlug): SettingsMenuItem => ({
                     { name: "shift", label: "Shift amount", type: "number", min: "0", step: "any" as const, value: () => plug.config.mods[mod].shift, helperText: { info: "Applies when holding Shift (⇧) key" } },
                     { name: "alt", label: "Alt amount", type: "number", min: "0", step: "any" as const, value: () => plug.config.mods[mod].alt, helperText: { info: "Applies when holding Alt or Option (⌥) key" } },
                   ],
+                  resets: () => ({ ctrl: plug.ctlr.build.settings.keys.mods[mod].ctrl, shift: plug.ctlr.build.settings.keys.mods[mod].shift, alt: plug.ctlr.build.settings.keys.mods[mod].alt }),
                   onChange: (val: any) => fanout(plug.config.mods[mod], val),
                   configPaths: [`settings.keys.mods.${mod}` as const],
                 })),
@@ -62,6 +63,7 @@ export const getSettingsKeysMenu = (plug: KeysPlug): SettingsMenuItem => ({
                   label: "Overrides",
                   widget: "input" as const,
                   inputs: [{ label: "Keys", placeholder: "Space, ArrowUp", helperText: { info: "Comma-separated keys that override default browser behavior" }, value: () => plug.config.overrides.join(", ") }],
+                  resets: () => ({ Keys: plug.ctlr.build.settings.keys.overrides.join(", ") }),
                   value: () => plug.config.overrides.join(", "),
                   onChange: (val: any) =>
                     (plug.config.overrides = val["Keys"]
@@ -75,6 +77,7 @@ export const getSettingsKeysMenu = (plug: KeysPlug): SettingsMenuItem => ({
                   label: "Blocks",
                   widget: "input" as const,
                   inputs: [{ label: "Keys", placeholder: "Space, ArrowUp", helperText: { info: "Comma-separated keys that block key shortcuts" }, value: () => plug.config.blocks.join(", ") }],
+                  resets: () => ({ Keys: plug.ctlr.build.settings.keys.blocks.join(", ") }),
                   value: () => plug.config.blocks.join(", "),
                   onChange: (val: any) =>
                     (plug.config.blocks = val["Keys"]
@@ -88,6 +91,7 @@ export const getSettingsKeysMenu = (plug: KeysPlug): SettingsMenuItem => ({
                   label: "Whitelist",
                   widget: "input" as const,
                   inputs: [{ label: "Keys", placeholder: "Space, ArrowUp", helperText: { info: "Comma-separated keys that are explicitly allowed" }, value: () => plug.config.whitelist.join(", ") }],
+                  resets: () => ({ Keys: plug.ctlr.build.settings.keys.whitelist.join(", ") }),
                   value: () => plug.config.whitelist.join(", "),
                   onChange: (val: any) =>
                     (plug.config.whitelist = val["Keys"]

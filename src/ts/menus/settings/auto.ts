@@ -2,7 +2,7 @@ import type { SettingsMenuItem } from "@menus/types";
 import type { AutoPlug } from "@plugs/settings/auto";
 import { getUIOpt, isArr } from "@utils/obj";
 import { formatUITime } from "@utils/time";
-import { getToastMenuInputs, syncToastConfig } from "./toasts";
+import { getToastMenuInputs, getToastMenuResets, syncToastConfig } from "./toasts";
 
 export const getSettingsAutoMenu = (plug: AutoPlug): SettingsMenuItem => ({
   id: "autoplay",
@@ -55,7 +55,7 @@ export const getSettingsAutoMenu = (plug: AutoPlug): SettingsMenuItem => ({
       value: () => formatUITime(plug.config.next.countdown * 1000),
       configPaths: ["settings.auto.next.countdown"],
       items: [
-        { id: "autoNextCountdown", label: "Countdown", widget: "input", inputs: [{ name: "secs", label: "secs or %", placeholder: "20", type: "text", helperText: { info: "Time to end before next plays. Supports seconds or percent (10%). Set to -1 to disable." }, value: () => plug.config.next.countdown }], value: () => formatUITime(plug.config.next.countdown * 1000), onChange: (val: Record<string, any>) => (plug.config.next.countdown = val.secs), tipHTML: () => (plug.ctlr.config.devMode ? "Customize the Time limits to adjust when this countdown begins" : ""), actions: [{ id: "autoNextGoToTimeLimits", label: "Time limits", onClick: () => plug.ctlr.plug("settings.panel")?.menu?.goTo("timeLimits"), hidden: () => !plug.ctlr.config.devMode }], configPaths: ["devMode", "settings.auto.next.countdown"] },
+        { id: "autoNextCountdown", label: "Countdown", widget: "input", inputs: [{ name: "secs", label: "secs or %", placeholder: "20", type: "text", helperText: { info: "Time to end before next plays. Supports seconds or percent (10%). Set to -1 to disable." }, value: () => plug.config.next.countdown }], resets: () => ({ secs: plug.ctlr.build.settings.auto.next.countdown }), value: () => formatUITime(plug.config.next.countdown * 1000), onChange: (val: Record<string, any>) => (plug.config.next.countdown = val.secs), tipHTML: () => (plug.ctlr.config.devMode ? "Customize the Time limits to adjust when this countdown begins" : ""), actions: [{ id: "autoNextGoToTimeLimits", label: "Time limits", onClick: () => plug.ctlr.plug("settings.panel")?.menu?.goTo("timeLimits"), hidden: () => !plug.ctlr.config.devMode }], configPaths: ["devMode", "settings.auto.next.countdown"] },
         {
           id: "autoNextPreview",
           label: "Preview",
@@ -74,6 +74,7 @@ export const getSettingsAutoMenu = (plug: AutoPlug): SettingsMenuItem => ({
                 { name: "min", label: "Min (secs or %)", placeholder: "0", type: "text", helperText: { info: "Supports seconds or percent (10%)" }, value: () => plug.config.next.preview.min },
                 { name: "max", label: "Max (secs or %)", placeholder: "4", type: "text", helperText: { info: "Supports seconds or percent (50%)" }, value: () => plug.config.next.preview.max },
               ],
+              resets: () => ({ min: plug.ctlr.build.settings.auto.next.preview.min, max: plug.ctlr.build.settings.auto.next.preview.max }),
               value: () => `${formatUITime(plug.config.next.preview.min * 1000)} to ${formatUITime(plug.config.next.preview.max * 1000)}`,
               disabled: () => !plug.config.next.preview.tease,
               onChange: (val: Record<string, any>) => ((plug.config.next.preview.min = val.min), (plug.config.next.preview.max = val.max)),
@@ -81,7 +82,7 @@ export const getSettingsAutoMenu = (plug: AutoPlug): SettingsMenuItem => ({
             },
           ],
         },
-        { id: "autoNextToast", label: "Notification", widget: "input", value: "On", inputs: getToastMenuInputs(plug.config.next.toast, ["icon", "type", "autoClose"]), onChange: (val: any) => syncToastConfig(val, plug.config.next.toast), configPaths: ["settings.auto.next.toast"] },
+        { id: "autoNextToast", label: "Notification", widget: "input", value: "On", inputs: getToastMenuInputs(plug.config.next.toast, ["icon", "type", "autoClose"]), resets: () => getToastMenuResets(plug.ctlr.build.settings.auto.next.toast, ["icon", "type", "autoClose"]), onChange: (val: any) => syncToastConfig(val, plug.config.next.toast), configPaths: ["settings.auto.next.toast"] },
       ],
     },
   ],

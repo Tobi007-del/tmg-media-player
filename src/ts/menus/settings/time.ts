@@ -28,6 +28,7 @@ export const getSettingsTimeMenu = (plug: TimePlug): SettingsMenuItem => ({
             { name: "time", type: "text", label: "Clamp bounds", min: plug.config.min, max: plug.config.max, step: plug.config.skip },
             { name: "time", type: "text", label: "Start and end", start: plug.config.start, end: plug.config.end },
           ],
+          resets: () => ({ time_min: plug.ctlr.build.settings.time.min, time_max: plug.ctlr.build.settings.time.max, time_step: plug.ctlr.build.settings.time.skip, time_start: plug.ctlr.build.settings.time.start, time_end: plug.ctlr.build.settings.time.end }),
           onChange: (val: Record<string, any>) => fanout(plug.config, { min: val.time_min, max: val.time_max, skip: val.time_step, start: val.time_start, end: val.time_end }),
         },
       ],

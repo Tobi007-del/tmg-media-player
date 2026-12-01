@@ -6,6 +6,7 @@ import { formatMenuPx } from "@utils/str";
 import { safeNum } from "@utils/num";
 import { getClientWH } from "@utils/dom";
 import { UITuple } from "@defs/UIOptions";
+import { transaction } from "sia-reactor/modules";
 
 export const getSettingsModesMenu = (plug: ModesPlug): SettingsMenuItem => ({
   id: "advanced",
@@ -106,6 +107,7 @@ export const getSettingsModesMenu = (plug: ModesPlug): SettingsMenuItem => ({
                     { name: "w", label: "Width (px)", type: "number", required: true, inline: true, min: "160", max: () => String(globalState.dimensions.window.width), value: () => plug.config.pictureInPicture.floating.width },
                     { name: "h", label: "Height (px)", type: "number", required: true, inline: true, min: "90", max: () => String(globalState.dimensions.window.height), value: () => plug.config.pictureInPicture.floating.height },
                   ],
+                  resets: () => ({ w: plug.ctlr.build.settings.modes.pictureInPicture.floating.width, h: plug.ctlr.build.settings.modes.pictureInPicture.floating.height }),
                   value: () => `${formatMenuPx(plug.config.pictureInPicture.floating.width, true)} × ${formatMenuPx(plug.config.pictureInPicture.floating.height, true)}`,
                   onChange: (val: any) => ((plug.config.pictureInPicture.floating.width = val.w), (plug.config.pictureInPicture.floating.height = val.h)),
                   configPaths: ["settings.modes.pictureInPicture.floating.width", "settings.modes.pictureInPicture.floating.height", "settings.modes.pictureInPicture.floating.disabled"],
@@ -133,8 +135,9 @@ export const getSettingsModesMenu = (plug: ModesPlug): SettingsMenuItem => ({
                 { name: "x", label: "X (%)", type: "number", required: true, inline: true, min: "0", max: "100", value: () => safeNum(Math.round(parseFloat(plug.settings.css.currentMiniplayerX as string)), 100) },
                 { name: "y", label: "Y (%)", type: "number", required: true, inline: true, min: "0", max: "100", value: () => safeNum(Math.round(parseFloat(plug.settings.css.currentMiniplayerY as string)), 100) },
               ],
+              resets: (build = plug.ctlr.plug("settings.css")?.build) => ({ x: safeNum(Math.round(parseFloat(String(build?.currentMiniplayerX ?? ""))), 100), y: safeNum(Math.round(parseFloat(String(build?.currentMiniplayerY ?? ""))), 100) }),
               value: () => `${safeNum(Math.round(parseFloat(plug.settings.css.currentMiniplayerX as string)), 100)}%, ${safeNum(Math.round(parseFloat(plug.settings.css.currentMiniplayerY as string)), 100)}%`,
-              onChange: (val: any) => ((plug.settings.css.currentMiniplayerX = `${val.x}%`), (plug.settings.css.currentMiniplayerY = `${val.y}%`)),
+              onChange: (val: any) => transaction(() => ((plug.settings.css.currentMiniplayerX = `${val.x}%`), (plug.settings.css.currentMiniplayerY = `${val.y}%`)), "Miniplayer position update"),
               configPaths: ["settings.css.currentMiniplayerX", "settings.css.currentMiniplayerY", "settings.modes.miniplayer.disabled"],
             },
             {
@@ -146,8 +149,9 @@ export const getSettingsModesMenu = (plug: ModesPlug): SettingsMenuItem => ({
                 { name: "w", label: "Width (px)", type: "number", required: true, inline: true, min: "160", max: () => String(getClientWH(plug.media.container.parentElement).clientWidth), value: () => Math.round(parseFloat(plug.settings.css.currentMiniplayerWidth as string) || plug.media.container.clientWidth) },
                 { name: "h", label: "Height (px)", type: "number", required: true, inline: true, min: "90", max: () => String(getClientWH(plug.media.container.parentElement).clientHeight), value: () => Math.round(parseFloat(plug.settings.css.currentMiniplayerHeight as string) || plug.media.container.clientHeight) },
               ],
+              resets: (build = plug.ctlr.plug("settings.css")?.build) => ({ w: Math.round(parseFloat(String(build?.currentMiniplayerWidth ?? "")) || plug.media.container.clientWidth), h: Math.round(parseFloat(String(build?.currentMiniplayerHeight ?? "")) || plug.media.container.clientHeight) }),
               value: () => `${formatMenuPx(Math.round(parseFloat(plug.settings.css.currentMiniplayerWidth as string) || plug.media.container.clientWidth), true)} × ${formatMenuPx(Math.round(parseFloat(plug.settings.css.currentMiniplayerHeight as string) || plug.media.container.clientHeight), true)}`,
-              onChange: (val: any) => ((plug.settings.css.currentMiniplayerWidth = `${val.w}px`), (plug.settings.css.currentMiniplayerHeight = `${val.h}px`)),
+              onChange: (val: any) => transaction(() => ((plug.settings.css.currentMiniplayerWidth = `${val.w}px`), (plug.settings.css.currentMiniplayerHeight = `${val.h}px`)), "Miniplayer size update"),
               configPaths: ["settings.css.currentMiniplayerWidth", "settings.css.currentMiniplayerHeight", "settings.modes.miniplayer.disabled"],
             },
             { id: "modesMiniplayerMinWidth", label: "Min window width", widget: "range", value: () => formatMenuPx(plug.config.miniplayer.minWindowWidth, true), disabled: () => plug.config.miniplayer.disabled, range: () => ({ min: 160, max: globalState.dimensions.window.width, step: 10, formatTooltip: formatMenuPx }), onChange: (val: number) => (plug.config.miniplayer.minWindowWidth = val), configPaths: ["settings.modes.miniplayer.minWindowWidth", "settings.modes.miniplayer.disabled"], tipHTML: "The minimum width the browser must be to allow the miniplayer to appear" },

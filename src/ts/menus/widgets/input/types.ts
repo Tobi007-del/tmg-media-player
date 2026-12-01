@@ -17,6 +17,7 @@ export type InputMenuItem = BaseMenuItem<string | number | undefined> &
     min?: MaybeFn<string | number>;
     max?: MaybeFn<string | number>;
     inputs?: SettingsMenuInput[];
+    resets?: () => Record<string, string | number | undefined>;
     closeOnSelect?: boolean;
     onChange?(value: any): any;
   };

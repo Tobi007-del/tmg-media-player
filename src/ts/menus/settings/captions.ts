@@ -106,8 +106,9 @@ export const getSettingsCaptionsMenu = (plug: CaptionsPlug): SettingsMenuItem[] 
                     { name: "x", label: "X (%)", type: "number", required: true, inline: true, min: "0", max: "100", value: () => safeNum(Math.round(parseFloat(plug.settings.css.currentCaptionsX as string)), 50) },
                     { name: "y", label: "Y (%)", type: "number", required: true, inline: true, min: "0", max: "100", value: () => safeNum(Math.round(parseFloat(plug.settings.css.currentCaptionsY as string)), 100) },
                   ],
+                  resets: (build = plug.ctlr.plug("settings.css")?.build) => ({ x: safeNum(Math.round(parseFloat(String(build?.currentCaptionsX ?? ""))), 50), y: safeNum(Math.round(parseFloat(String(build?.currentCaptionsY ?? ""))), 100) }),
                   value: () => `${safeNum(Math.round(parseFloat(plug.settings.css.currentCaptionsX as string)), 50)}%, ${safeNum(Math.round(parseFloat(plug.settings.css.currentCaptionsY as string)), 100)}%`,
-                  onChange: (val: any) => ((plug.settings.css.currentCaptionsX = `${val.x}%`), (plug.settings.css.currentCaptionsY = `${val.y}%`)),
+                  onChange: (val: any) => transaction(() => ((plug.settings.css.currentCaptionsX = `${val.x}%`), (plug.settings.css.currentCaptionsY = `${val.y}%`)), "Captions position update"),
                   configPaths: ["settings.css.currentCaptionsX", "settings.css.currentCaptionsY"],
                 },
                 ...["window.position.lockToPanel", "window.position.lockToVideo"].map(mapStyle),
@@ -124,6 +125,7 @@ export const getSettingsCaptionsMenu = (plug: CaptionsPlug): SettingsMenuItem[] 
                   label: "Preview timeout",
                   widget: "input",
                   inputs: [{ name: "secs", label: "secs", placeholder: "1.5", helperText: { info: "How long the caption stays on screen when previewing: during style changes" }, type: "number", min: "0.5", step: "any", required: true, value: () => plug.config.previewTimeout / 1000 }],
+                  resets: () => ({ secs: plug.ctlr.build.settings.captions.previewTimeout / 1000 }),
                   hidden: { configPaths: ["devMode"], is: () => !plug.ctlr.config.devMode },
                   tipHTML: "How long captions preview on screen after toggling or during keyboard triggered style changes",
                   value: () => formatUITime(plug.config.previewTimeout),
@@ -137,20 +139,18 @@ export const getSettingsCaptionsMenu = (plug: CaptionsPlug): SettingsMenuItem[] 
               id: "captionsReset",
               label: "Reset",
               widget: "button",
-              onClick: () => {
-                const build = plug.ctlr.build.settings.captions;
-                transaction(() => {
+              onClick: () =>
+                transaction((build = plug.ctlr.build.settings.captions) => {
                   plug.settings.css.captionsBaseShadow = plug.ctlr.plug("settings.css")?.build.captionsBaseShadow ?? plug.settings.css.captionsBaseShadow;
                   plug.resetCuesPos(), (plug.config.allowMediaOverride = build.allowMediaOverride!), (plug.config.previewTimeout = build.previewTimeout!);
                   STYLE_PATHS.forEach((p) => setPath(plug.config, `${p}.value`, getPath(build, `${p}.value`)));
-                }, "Captions styles reset");
-              },
+                }, "Captions styles reset"),
             },
           ],
         },
       ],
     },
-    { id: "advanced", label: "Advanced", icon: "settings", widget: "group", items: [{ id: "limits", label: "Limits", widget: "group", value: "On", items: [{ id: "captionsSizeLimits", label: "Caption size", widget: "limits", configPaths: ["settings.captions.font.size.min", "settings.captions.font.size.max", "settings.captions.font.size.skip"], value: ({ min, max, skip } = plug.config.font.size) => [isDef(min) && `≥ ${min}`, isDef(max) && `≤ ${max}`, isDef(skip) && `± ${skip}`].filter(Boolean).join(" • "), limits: () => [{ name: "captionSize", label: "Clamp bounds", min: plug.config.font.size.min, max: plug.config.font.size.max, step: plug.config.font.size.skip }], onChange: (val: Record<string, number>) => fanout(plug.config.font.size, { min: val.captionSize_min, max: val.captionSize_max, skip: val.captionSize_step }) }] }] },
+    { id: "advanced", label: "Advanced", icon: "settings", widget: "group", items: [{ id: "limits", label: "Limits", widget: "group", value: "On", items: [{ id: "captionsSizeLimits", label: "Caption size", widget: "limits", configPaths: ["settings.captions.font.size.min", "settings.captions.font.size.max", "settings.captions.font.size.skip"], value: ({ min, max, skip } = plug.config.font.size) => [isDef(min) && `≥ ${min}`, isDef(max) && `≤ ${max}`, isDef(skip) && `± ${skip}`].filter(Boolean).join(" • "), limits: () => [{ name: "captionSize", label: "Clamp bounds", min: plug.config.font.size.min, max: plug.config.font.size.max, step: plug.config.font.size.skip }], resets: () => ({ captionSize_min: plug.ctlr.build.settings.captions.font.size.min, captionSize_max: plug.ctlr.build.settings.captions.font.size.max, captionSize_step: plug.ctlr.build.settings.captions.font.size.skip }), onChange: (val: Record<string, number>) => fanout(plug.config.font.size, { min: val.captionSize_min, max: val.captionSize_max, skip: val.captionSize_step }) }] }] },
   ];
 };
 

@@ -1,6 +1,7 @@
 import type { SettingsMenuItem } from "@menus/types";
 import type { PersistPlug } from "@plugs/settings/persist";
 import { formatUITime } from "@utils/time";
+import { PERSIST_MODULE_BUILD } from "sia-reactor/modules";
 
 export const getSettingsPersistMenu = (plug: PersistPlug): SettingsMenuItem => ({
   id: "advanced",
@@ -15,7 +16,7 @@ export const getSettingsPersistMenu = (plug: PersistPlug): SettingsMenuItem => (
       value: "On",
       hidden: { configPaths: ["devMode"], is: () => !plug.ctlr.config.devMode },
       items: [
-        { id: "persistThrottle", label: "Save throttle", widget: "input", inputs: [{ name: "secs", label: "secs", placeholder: "2.5", helperText: { info: "How often the player saves state changes. Higher numbers = fewer saves but less accurate resumption." }, type: "number", min: "0", step: "any", required: true, value: () => plug.module.config.throttle / 1000 }], value: () => formatUITime(plug.module.config.throttle), onChange: (val: Record<string, any>) => (plug.config.throttle = val.secs * 1000), configPaths: ["settings.persist.throttle"] },
+        { id: "persistThrottle", label: "Save throttle", widget: "input", inputs: [{ name: "secs", label: "secs", placeholder: "2.5", helperText: { info: "How often the player saves state changes. Higher numbers = fewer saves but less accurate resumption." }, type: "number", min: "0", step: "any", required: true, value: () => plug.module.config.throttle / 1000 }], resets: () => ({ secs: (plug.ctlr.build.settings.persist.throttle ?? PERSIST_MODULE_BUILD.throttle!) / 1000 }), value: () => formatUITime(plug.module.config.throttle), onChange: (val: Record<string, any>) => (plug.config.throttle = val.secs * 1000), configPaths: ["settings.persist.throttle"] },
         { id: "persistStrict", label: "Save on page hide", widget: "toggle", value: () => plug.module.config.strict, onChange: (val: boolean) => (plug.config.strict = val), configPaths: ["settings.persist.strict"], title: "Save immediately before page hides for accurate resumption, may restore cleared data." },
         {
           id: "persistClearStorage",

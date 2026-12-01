@@ -2,7 +2,7 @@ import { BasePlug } from "../../base";
 import { OBJECT_FIT_BUILD } from "./build";
 import type { ObjectFitConfig, ObjectFit } from "./types";
 import type { CtlrMedia } from "@defs/contract";
-import type { REvent } from "sia-reactor";
+import { NIL, type REvent } from "sia-reactor";
 import { rotateAny } from "@utils/num";
 import { getUIOpt, parseUIOpts } from "@utils/obj";
 import { capitalize } from "@utils/str";
@@ -55,7 +55,7 @@ export class ObjectFitPlug extends BasePlug<ObjectFitConfig> {
     (this.ctlr.state.dimensions[type].height = height + 1), (this.ctlr.state.dimensions[type].width = width + 1), (this.ctlr.state.dimensions[type].top = top), (this.ctlr.state.dimensions[type].left = left);
   }
   public syncPosterSize(): void {
-    const { naturalWidth: videoWidth = this.media.status.videoWidth, naturalHeight: videoHeight = this.media.status.videoHeight } = this.ctlr.DOM.poster || {};
+    const { naturalWidth: videoWidth = this.media.status.videoWidth, naturalHeight: videoHeight = this.media.status.videoHeight } = this.ctlr.DOM.poster || NIL;
     this.syncSize("poster", { videoWidth, videoHeight });
   }
   public syncSizes(): void {

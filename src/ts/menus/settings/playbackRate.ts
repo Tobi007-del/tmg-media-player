@@ -50,7 +50,7 @@ export const getSettingsPlaybackRateMenu = (plug: PlaybackRatePlug): SettingsMen
         label: "Limits",
         widget: "group",
         value: "On",
-        items: [{ id: "playbackRateLimits", label: "Playback speed", widget: "limits", configPaths: ["settings.playbackRate.min", "settings.playbackRate.max", "settings.playbackRate.skip"], value: ({ min, max, skip } = plug.config) => [isDef(min) && `≥ ${min}`, isDef(max) && `≤ ${max}`, isDef(skip) && `± ${skip}`].filter(Boolean).join(" • "), limits: () => [{ name: "playbackRate", label: "Clamp bounds", min: plug.config.min, max: plug.config.max, step: plug.config.skip }], onChange: (val: Record<string, number>) => fanout(plug.config, { min: val.playbackRate_min, max: val.playbackRate_max, skip: val.playbackRate_step }) }],
+        items: [{ id: "playbackRateLimits", label: "Playback speed", widget: "limits", configPaths: ["settings.playbackRate.min", "settings.playbackRate.max", "settings.playbackRate.skip"], value: ({ min, max, skip } = plug.config) => [isDef(min) && `≥ ${min}`, isDef(max) && `≤ ${max}`, isDef(skip) && `± ${skip}`].filter(Boolean).join(" • "), limits: () => [{ name: "playbackRate", label: "Clamp bounds", min: plug.config.min, max: plug.config.max, step: plug.config.skip }], resets: () => ({ playbackRate_min: plug.ctlr.build.settings.playbackRate.min, playbackRate_max: plug.ctlr.build.settings.playbackRate.max, playbackRate_step: plug.ctlr.build.settings.playbackRate.skip }), onChange: (val: Record<string, number>) => fanout(plug.config, { min: val.playbackRate_min, max: val.playbackRate_max, skip: val.playbackRate_step }) }],
       },
     ],
   },

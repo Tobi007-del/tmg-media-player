@@ -3,7 +3,7 @@ import type { ToastsPlug } from "@plugs/settings/toasts";
 import { capitalize, uncamelize } from "@utils/str";
 import { TOAST_UI_POSITIONS, TOAST_UI_ANIMATIONS, TOAST_UI_TYPES, TOAST_UI_DRAG_OPTIONS, TOAST_UI_DRAG_DIRECTIONS } from "@t007/toast";
 import { formatUITime } from "@utils/time";
-import { isBool } from "@utils/obj";
+import { isBool, resolveVal } from "@utils/obj";
 import { globalState } from "@tools/runtime";
 import { IconRegistry } from "@core/registries";
 
@@ -38,6 +38,7 @@ export const getToastMenuInputs = (configObj: any, blacklist?: string[]) => {
   for (const input of TOAST_FORM_INPUTS) !blacklist?.includes(input.name) && inputs.push({ ...input, value: () => getToastFormVal(configObj[input.name], input.name) });
   return inputs;
 };
+export const getToastMenuResets = (configObj: any, blacklist?: string[]) => Object.fromEntries(getToastMenuInputs(configObj, blacklist).map(({ name, value }) => [name, resolveVal(value)]));
 
 const getReminderInputs = (plug: ToastsPlug, ctx: { editId: string }, isEdit?: boolean) => {
   const getVal = (name: string, fallback?: any) => (isEdit ? () => getToastFormVal((plug.config.reminders[ctx.editId] as any)?.[name], name) : fallback);
@@ -93,7 +94,7 @@ export const getSettingsToastsMenu = (plug: ToastsPlug, ctx = { editId: "" }, de
           { id: "toastsCloseOnClick", label: "Close on click", widget: "toggle", value: () => plug.config.closeOnClick ?? defs.closeOnClick, onChange: (val: boolean) => (plug.config.closeOnClick = val), configPaths: ["settings.toasts.closeOnClick"] },
           { id: "toastsDragToClose", label: "Drag to close", widget: "select", options: TOAST_UI_DRAG_OPTIONS, value: () => TOAST_UI_DRAG_OPTIONS.find((o) => o.value === (plug.config.dragToClose ?? defs.dragToClose))?.display, onChange: (val: any) => (plug.config.dragToClose = val as typeof plug.config.dragToClose), configPaths: ["settings.toasts.dragToClose"] },
           { id: "toastsDragToCloseDir", label: "Drag direction", widget: "select", value: () => TOAST_UI_DRAG_DIRECTIONS.find((o) => o.value === (plug.config.dragToCloseDir ?? defs.dragToCloseDir))?.display, options: TOAST_UI_DRAG_DIRECTIONS, onChange: (val: string) => (plug.config.dragToCloseDir = val as typeof plug.config.dragToCloseDir), configPaths: ["settings.toasts.dragToCloseDir"] },
-          { id: "toastsAutoClose", label: "Auto-close", widget: "input", type: "number", required: false, min: "-1", step: "any", value: () => formatUITime(plug.config.autoClose ?? defs.autoClose), onChange: (val: any) => (plug.config.autoClose = val.secs == -1 ? false : val.secs === "" || val.secs == null ? undefined : val.secs * 1000), configPaths: ["settings.toasts.autoClose"], title: "Blank for default, -1 for none", helperText: { info: "Blank for default, -1 for none" }, inputs: [{ name: "secs", label: "secs", type: "number", min: "-1", step: "any", value: (v = plug.config.autoClose ?? defs.autoClose) => (v === false ? -1 : v == null || v === true ? "" : v / 1000) }] },
+          { id: "toastsAutoClose", label: "Auto-close", widget: "input", type: "number", required: false, min: "-1", step: "any", value: () => formatUITime(plug.config.autoClose ?? defs.autoClose), resets: () => ({ secs: getToastFormVal(plug.ctlr.build.settings.toasts.autoClose ?? defs.autoClose, "autoClose") }), onChange: (val: any) => (plug.config.autoClose = val.secs == -1 ? false : val.secs === "" || val.secs == null ? undefined : val.secs * 1000), configPaths: ["settings.toasts.autoClose"], title: "Blank for default, -1 for none", helperText: { info: "Blank for default, -1 for none" }, inputs: [{ name: "secs", label: "secs", type: "number", min: "-1", step: "any", value: (v = plug.config.autoClose ?? defs.autoClose) => (v === false ? -1 : v == null || v === true ? "" : v / 1000) }] },
           { id: "toastsLimit", label: "Max visible", widget: "range", value: () => String(plug.config.limit ?? defs.limit), range: { min: 1, max: 30, step: 1, formatTooltip: (v: number) => String(Math.round(v)) }, onChange: (val: number) => (plug.config.limit = val), configPaths: ["settings.toasts.limit"] },
           { id: "toastsNewestOnTop", label: "Newest on top", widget: "toggle", value: () => plug.config.newestOnTop ?? defs.newestOnTop, onChange: (val: boolean) => (plug.config.newestOnTop = val), configPaths: ["settings.toasts.newestOnTop"] },
         ],

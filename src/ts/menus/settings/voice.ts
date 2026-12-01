@@ -2,7 +2,7 @@ import type { SettingsMenuItem } from "@menus/types";
 import type { VoicePlug } from "@plugs/settings/voice";
 import { getUIOpt } from "@utils/obj";
 import { formatUITime } from "@utils/time";
-import { getToastMenuInputs, syncToastConfig } from "./toasts";
+import { getToastMenuInputs, getToastMenuResets, syncToastConfig } from "./toasts";
 import { getTemporalHistoryMenu } from "./temporal";
 import { fanout } from "sia-reactor/utils";
 import { capitalize } from "@utils/str";
@@ -59,6 +59,7 @@ export const getSettingsVoiceMenu = (plug: VoicePlug): SettingsMenuItem => ({
                       value: () => plug.config.ai.persona.voice,
                     },
                   ],
+                  resets: () => ({ ...plug.ctlr.build.settings.voice.ai.persona }),
                   value: () => [plug.config.ai.persona.preference, capitalize(plug.config.ai.persona.voice)].filter(Boolean).join(" • "),
                   onChange: (val: any) => fanout(plug.config.ai.persona, val),
                   configPaths: ["settings.voice.ai.persona"],
@@ -93,8 +94,8 @@ export const getSettingsVoiceMenu = (plug: VoicePlug): SettingsMenuItem => ({
                     },
                   ],
                 },
-                { id: "voiceAiApiKey", label: "API Key", widget: "input", inputs: [{ name: "apiKey", label: "API Key", placeholder: "Bearer token", helperText: { info: "Authorization header for custom LLM endpoint requests" }, type: "password", passwordMeter: false, value: () => plug.config.ai.apiKey } as any], value: () => "•".repeat(plug.config.ai.apiKey.length) || "None", onChange: (val: any) => (plug.config.ai.apiKey = val.apiKey), configPaths: ["settings.voice.ai.apiKey"] },
-                { id: "voiceAiEndpoint", label: "Endpoint", widget: "input", inputs: [{ name: "endpoint", label: "Endpoint URL", placeholder: "https://api...", helperText: { info: "Custom LLM endpoint URL (e.g. https://generativelanguage.googleapis.com/v1beta/openai/chat/completions)" }, type: "text", value: () => plug.config.ai.endpoint }], value: () => plug.config.ai.endpoint || "Built-in AI", onChange: (val: any) => (plug.config.ai.endpoint = val.endpoint), configPaths: ["settings.voice.ai.endpoint"] },
+                { id: "voiceAiApiKey", label: "API Key", widget: "input", inputs: [{ name: "apiKey", label: "API Key", placeholder: "Bearer token", helperText: { info: "Authorization header for custom LLM endpoint requests" }, type: "password", passwordMeter: false, value: () => plug.config.ai.apiKey } as any], resets: () => ({ apiKey: plug.ctlr.build.settings.voice.ai.apiKey }), value: () => "•".repeat(plug.config.ai.apiKey.length) || "None", onChange: (val: any) => (plug.config.ai.apiKey = val.apiKey), configPaths: ["settings.voice.ai.apiKey"] },
+                { id: "voiceAiEndpoint", label: "Endpoint", widget: "input", inputs: [{ name: "endpoint", label: "Endpoint URL", placeholder: "https://api...", helperText: { info: "Custom LLM endpoint URL (e.g. https://generativelanguage.googleapis.com/v1beta/openai/chat/completions)" }, type: "text", value: () => plug.config.ai.endpoint }], resets: () => ({ endpoint: plug.ctlr.build.settings.voice.ai.endpoint }), value: () => plug.config.ai.endpoint || "Built-in AI", onChange: (val: any) => (plug.config.ai.endpoint = val.endpoint), configPaths: ["settings.voice.ai.endpoint"] },
               ],
             },
             {
@@ -120,7 +121,7 @@ export const getSettingsVoiceMenu = (plug: VoicePlug): SettingsMenuItem => ({
                 { id: "voiceRoutingRequireSubmit", label: "Require submit", widget: "select", options: () => plug.config.routing.requireSubmit.options!, value: () => getUIOpt(plug.config.routing.requireSubmit.options, plug.config.routing.requireSubmit.value), onChange: (val: any) => (plug.config.routing.requireSubmit.value = val), configPaths: ["settings.voice.routing.requireSubmit"], tipHTML: "If enabled, the voice assistant will always require approval before executing otherwise it'll be automatic except for text" },
                 { id: "voiceRoutingStartOnMedia", label: "Start on media", widget: "toggle", value: () => plug.config.routing.startOnMedia, onChange: (val: boolean) => (plug.config.routing.startOnMedia = val), configPaths: ["settings.voice.routing.startOnMedia"], title: "Skips root on reset, dropping straight into Media > Intent so you can say commands like 'Volume 80' immediately" },
                 { id: "voiceRoutingAutoToggles", label: "Auto-toggles", widget: "toggle", value: () => plug.config.routing.autoToggles, onChange: (val: boolean) => (plug.config.routing.autoToggles = val), configPaths: ["settings.voice.routing.autoToggles"], title: "Automatically toggle boolean values when navigating directly to their path without needing an explicit on/off phrase" },
-                { id: "voiceRoutingTimeout", label: "Sleep timeout", widget: "input", inputs: [{ name: "secs", label: "secs", placeholder: "7", helperText: { info: "Time in seconds of silence before the voice assistant goes back to sleep" }, type: "number", min: "1", step: "any", required: true, value: () => plug.config.routing.timeout / 1000 }], value: () => formatUITime(plug.config.routing.timeout), onChange: (val: Record<string, any>) => (plug.config.routing.timeout = val.secs * 1000), configPaths: ["settings.voice.routing.timeout"] },
+                { id: "voiceRoutingTimeout", label: "Sleep timeout", widget: "input", inputs: [{ name: "secs", label: "secs", placeholder: "7", helperText: { info: "Time in seconds of silence before the voice assistant goes back to sleep" }, type: "number", min: "1", step: "any", required: true, value: () => plug.config.routing.timeout / 1000 }], resets: () => ({ secs: plug.ctlr.build.settings.voice.routing.timeout / 1000 }), value: () => formatUITime(plug.config.routing.timeout), onChange: (val: Record<string, any>) => (plug.config.routing.timeout = val.secs * 1000), configPaths: ["settings.voice.routing.timeout"] },
               ],
             },
             {
@@ -130,8 +131,8 @@ export const getSettingsVoiceMenu = (plug: VoicePlug): SettingsMenuItem => ({
               value: "On",
               items: [
                 { id: "voiceBehavior", label: "Behavior", widget: "select", options: () => plug.config.toasts.behavior.options!, value: () => getUIOpt(plug.config.toasts.behavior.options, plug.config.toasts.behavior.value), onChange: (val: string) => (plug.config.toasts.behavior.value = val as typeof plug.config.toasts.behavior.value), configPaths: ["settings.voice.toasts.behavior.value"], tipHTML: "Determines how and when the mic transcript appears on screen" },
-                { id: "voiceToastsRouter", label: "Router", widget: "input", value: "On", inputs: getToastMenuInputs(plug.config.toasts.quoter, ["type", "autoClose"]), onChange: (val: any) => syncToastConfig(val, plug.config.toasts.quoter), configPaths: ["settings.voice.toasts.quoter"], tipHTML: (icon = plug.config.toasts.quoter.icon) => `Customize the mic transcript${icon ? ` (${icon}) ` : " "}that shows at the ${plug.config.toasts.quoter.position?.replace("-", " ")}` },
-                { id: "voiceToastsHelper", label: "Helper", widget: "input", value: "On", inputs: getToastMenuInputs(plug.config.toasts.router, ["type", "autoClose"]), onChange: (val: any) => syncToastConfig(val, plug.config.toasts.router), configPaths: ["settings.voice.toasts.router"], tipHTML: (icon = plug.config.toasts.router.icon) => `Customize the router${icon ? ` (${icon}) ` : " "}that show at the ${plug.config.toasts.router.position?.replace("-", " ")} when routing` },
+                { id: "voiceToastsRouter", label: "Router", widget: "input", value: "On", inputs: getToastMenuInputs(plug.config.toasts.quoter, ["type", "autoClose"]), resets: () => getToastMenuResets(plug.ctlr.build.settings.voice.toasts.quoter, ["type", "autoClose"]), onChange: (val: any) => syncToastConfig(val, plug.config.toasts.quoter), configPaths: ["settings.voice.toasts.quoter"], tipHTML: (icon = plug.config.toasts.quoter.icon) => `Customize the mic transcript${icon ? ` (${icon}) ` : " "}that shows at the ${plug.config.toasts.quoter.position?.replace("-", " ")}` },
+                { id: "voiceToastsHelper", label: "Helper", widget: "input", value: "On", inputs: getToastMenuInputs(plug.config.toasts.router, ["type", "autoClose"]), resets: () => getToastMenuResets(plug.ctlr.build.settings.voice.toasts.router, ["type", "autoClose"]), onChange: (val: any) => syncToastConfig(val, plug.config.toasts.router), configPaths: ["settings.voice.toasts.router"], tipHTML: (icon = plug.config.toasts.router.icon) => `Customize the router${icon ? ` (${icon}) ` : " "}that show at the ${plug.config.toasts.router.position?.replace("-", " ")} when routing` },
               ],
             },
           ],

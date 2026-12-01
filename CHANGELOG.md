@@ -1,5 +1,17 @@
 # tmg-media-player
 
+## 1.0.5
+
+### Patch Changes
+
+- Forms reset feature
+
+## 1.0.4
+
+### Patch Changes
+
+- Caption menu style fixes
+
 ## 1.0.3
 
 ### Patch Changes

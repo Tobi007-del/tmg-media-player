@@ -1,6 +1,6 @@
 import type { SettingsMenuItem } from "@menus/types";
 import { Controller } from "@core/controller";
-import { syncToastConfig, getToastMenuInputs } from "@menus/settings/toasts";
+import { syncToastConfig, getToastMenuInputs, getToastMenuResets } from "@menus/settings/toasts";
 import { capitalize, camelize, uncam, fpath, fvalue } from "@utils/str";
 import type { Action, ActionLogic, ActionLogicOp } from "@defs/actions";
 import { ACTION_LOGIC_OPS, NEW_ACTIONS } from "@consts/actions";
@@ -138,10 +138,11 @@ const makeLogicGroup = (action: Action, ctlr: Controller, logicItems: SettingsMe
 };
 
 const makeActionContent = (action: Action, ctlr: Controller, logicItems: SettingsMenuItem[]): SettingsMenuItem[] => {
-  const live = () => (ctlr.actions.entries[action.id] || {}) as Action;
+  const live = () => (ctlr.actions.entries[action.id] || {}) as Action,
+    toFormText = (value: string | string[] | undefined) => (isArr(value) ? value.join(", ") : value ?? "");
   return [
     { id: `actions-disabled-${action.id}`, label: "Disable", widget: "toggle", value: () => !!live().disabled, onChange: (val: boolean) => (live().disabled = val || undefined), configPaths: [`actions.entries.${action.id}.disabled` as any], hidden: { configPaths: ["devMode"], is: () => !ctlr.config.devMode } },
-    { id: `actions-label-${action.id}`, label: "Action label", widget: "input", disabled: !!action.system, inputs: [{ name: "name", label: "Name", type: "text", minLength: 3, maxLength: 50, value: () => live().label ?? "", placeholder: uncam(action.id), helperText: { info: "Change the display name of this action" } }], value: () => live().label ?? uncam(action.id), onChange: (val: Record<string, string>) => (live().label = val.name.trim() || undefined), configPaths: [`actions.entries.${action.id}.label` as any] },
+    { id: `actions-label-${action.id}`, label: "Action label", widget: "input", disabled: !!action.system, inputs: [{ name: "name", label: "Name", type: "text", minLength: 3, maxLength: 50, value: () => live().label ?? "", placeholder: uncam(action.id), helperText: { info: "Change the display name of this action" } }], resets: () => ({ name: ctlr.build.actions.entries[action.id]?.label ?? uncam(action.id) }), value: () => live().label ?? uncam(action.id), onChange: (val: Record<string, string>) => (live().label = val.name.trim() || undefined), configPaths: [`actions.entries.${action.id}.label` as any] },
     {
       id: `actions-key-${action.id}`,
       label: "Keyboard shortcut",
@@ -150,6 +151,7 @@ const makeActionContent = (action: Action, ctlr: Controller, logicItems: Setting
         { name: "keys", label: "Key(s)", type: "text", placeholder: "f, Shift+f", inline: true, value: (_s = action.system ? action.id : ctlr.settings.keys.shortcuts[action.id]) => (isArr(_s) ? _s.join(", ") : _s ?? ""), helperText: { info: "Comma-separated key combos for actions (e.g. f, Shift+f)." } },
         { name: "phase", label: "Phase", type: "select", inline: true, options: ctlr.settings.keys.defaultPhase.options.map((o, _, __, _opt = parseUIOpt(o)) => ({ option: _opt.display, value: String(_opt.value) })), value: () => live().keyboard?.phase ?? "", helperText: { info: "Trigger on keydown or keyup?" } },
       ],
+      resets: () => ({ keys: toFormText(ctlr.build.settings.keys.shortcuts[action.id]), phase: ctlr.build.actions.entries[action.id]?.keyboard?.phase ?? "" }),
       value: () => formatAction(action.system ? action.id : ctlr.settings.keys.shortcuts[action.id]) || "None",
       onChange: (val: Record<string, string>) => {
         const keys = val.keys
@@ -171,6 +173,7 @@ const makeActionContent = (action: Action, ctlr: Controller, logicItems: Setting
         { name: "stage", label: "Stage", type: "select", inline: true, options: ctlr.settings.voice.process.stage.options.map((o, _, __, _opt = parseUIOpt(o)) => ({ option: _opt.display, value: String(_opt.value) })), value: () => live().voice?.stage ?? "", helperText: { info: "When allowed to trigger the action" } },
         { name: "match", label: "Match", type: "select", inline: true, options: ctlr.settings.voice.process.defaultMatch.options.map((o, _, __, _opt = parseUIOpt(o)) => ({ option: _opt.display, value: String(_opt.value) })), value: () => live().voice?.match ?? "", helperText: { info: "Match all said or a part?" } },
       ],
+      resets: () => ({ phrases: toFormText(ctlr.build.settings.voice.commands[action.id]), stage: ctlr.build.actions.entries[action.id]?.voice?.stage ?? "", match: ctlr.build.actions.entries[action.id]?.voice?.match ?? "" }),
       value: () => formatAction("", ctlr.settings.voice.commands[action.id]) || "None",
       onChange: (val: Record<string, string>, _live = live()) => {
         const triggers = val.phrases
@@ -204,7 +207,7 @@ const makeActionContent = (action: Action, ctlr: Controller, logicItems: Setting
           onChange: (val: string) => (live().notify = val || undefined),
           configPaths: [`actions.entries.${action.id}.notify` as any],
         },
-        { id: `actions-toast-${action.id}`, label: "Notification", widget: "input", value: (_r = live().toast?.render) => (_r ? (isFunc(_r) ? "Dynamic text" : capitalize(_r)) : "None"), inputs: [{ name: "message", label: "Message", type: "text", value: (_live = live()) => (isFunc(_live.toast?.render) ? (_live.toast!.render as Function)?.() : _live.toast?.render) ?? "", placeholder: "Action performed!", helperText: { info: "The message to display in the notification" } }, ...getToastMenuInputs(live().toast || {})], onChange: (val: any) => (live().toast = !val.message ? undefined : syncToastConfig(val, { render: val.message })) },
+        { id: `actions-toast-${action.id}`, label: "Notification", widget: "input", value: (_r = live().toast?.render) => (_r ? (isFunc(_r) ? "Dynamic text" : capitalize(_r)) : "None"), inputs: [{ name: "message", label: "Message", type: "text", value: (_live = live()) => (isFunc(_live.toast?.render) ? (_live.toast!.render as Function)?.() : _live.toast?.render) ?? "", placeholder: "Action performed!", helperText: { info: "The message to display in the notification" } }, ...getToastMenuInputs(live().toast || {})], resets: (_toast = ctlr.build.actions.entries[action.id]?.toast || {}) => ({ message: (isFunc(_toast.render) ? _toast.render() : _toast.render) ?? "", ...getToastMenuResets(_toast) }), onChange: (val: any) => (live().toast = !val.message ? undefined : syncToastConfig(val, { render: val.message })) },
         {
           id: `actions-gates-${action.id}`,
           label: "Gates (with features)",

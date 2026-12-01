@@ -187,7 +187,7 @@
   position: relative;
   overflow: hidden;
 }
-:is(.tmg-media-smenu-row-label, .tmg-media-smenu-group-label, .tmg-media-smenu-select-label, .tmg-media-smenu-text) {
+.tmg-media-settings-menu :is(.tmg-media-smenu-row-label, .tmg-media-smenu-group-label, .tmg-media-smenu-select-label, .tmg-media-smenu-text) {
   display: block;
   min-width: 0;
   white-space: pre;

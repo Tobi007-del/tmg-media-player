@@ -14,6 +14,7 @@ export interface SettingsMenuLimitItem {
 export interface LimitsMenuItem extends BaseMenuItem<Record<string, any>> {
   widget: "limits";
   limits: MaybeFn<SettingsMenuLimitItem[]>;
+  resets?: () => Record<string, string | number | null | undefined>;
   closeOnSelect?: boolean;
   onChange?(value: Record<string, any>): any;
 }
