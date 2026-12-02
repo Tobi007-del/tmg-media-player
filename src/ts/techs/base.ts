@@ -80,13 +80,14 @@ export abstract class BaseTech<El extends HTMLElement = HTMLElement> extends Con
   // === WIRING ===
   public wire(): void {
     // Variables Assignments
+    const wired = this.ctlr.flags.wired;
     (this.el as any).tmgPlayer = this.config.element.tmgPlayer; // ref is maintained if element was replaced in mount
     // Config Listeners
     for (const k of ["intent", "settings"] as const) this.config.on(k, this.handleWrite, this.evtOpts.CONFIG); // protecting everybody
     this.wireSrc(), this.wireCurrentTime(), this.wireDuration(), this.wirePaused(), this.wireEnded(), this.wireFeatures();
     // Post Wiring
-    this.ctlr.flags.wired && this.config.tick(srcPaths); // run trigger now to prevent batch payload pollution after
-    force(() => silence(() => (fanout(this.config.intent, this.config[this.ctlr.gospel]), fanout(this.config.settings), this.config.tick([...srcPaths, "*"]))), !this.ctlr.flags.wired);
+    wired && this.config.tick(srcPaths); // run trigger now to prevent batch payload pollution after
+    force(() => silence(() => (!wired && fanout(this.config.status), fanout(this.config.intent, this.config[this.ctlr.gospel]), fanout(this.config.settings), this.config.tick([...srcPaths, "*"]))), !wired);
     this.wired = true; // state isn't volatile but it must touch
   }
   // --- THE CORE 5 (Media "Must Haves") ---

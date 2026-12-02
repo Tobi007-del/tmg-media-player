@@ -1,5 +1,17 @@
 # tmg-media-player
 
+## 1.0.7
+
+### Patch Changes
+
+- Bug fixes and feature stabilizations
+
+## 1.0.6
+
+### Patch Changes
+
+- README pics and bug fixes
+
 ## 1.0.5
 
 ### Patch Changes

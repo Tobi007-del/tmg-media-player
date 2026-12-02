@@ -52,7 +52,7 @@ export class Controller {
   constructor(medium: HTMLMediaElement, build: CtlrConfig) {
     guardAllMethods(this, this.guard);
     const defs = mergeObjs(getMediaReport(medium), build.media); // returns defaults and initials
-    this.config = reactive(volatile(build), { referenceTracking: true, smartCloning: true }); // `lineageTracing: false` so clone before reassigning "already in state" objects
+    this.config = reactive(volatile(build), { referenceTracking: true, smartCloning: true }); // `lineageTracing: false` → clone before reassigning "in state" objects
     this.state = reactive(deepClone(STATE_BUILD));
     this.state.watch("readyState", (v) => ((this.flags.readyState = v), (this.flags.initialized = v > 0), (this.flags.wired = v > 1), (this.flags.played = v > 2), (this.flags.destroyed = v < 0)), { signal: this.signal });
     this.media = reactive({ intent: volatile(intent(defs.intent)), state: defs.state, status: defs.status, settings: volatile(intent(defs.settings)), type: medium.tagName.toLowerCase() as MediaType, tech: inert({}), features: {}, element: medium, pseudoElement: createEl(medium.tagName.toLowerCase()), container: createEl("div"), pseudoContainer: createEl("div") }, { crossRealms: true }) as any;

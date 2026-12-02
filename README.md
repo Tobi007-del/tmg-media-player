@@ -9,6 +9,10 @@
 
 [Live Demo](https://tmg-video-player.vercel.app) | [Showcase](https://tobi007-del.github.io/tmg-media-player) | [Report Bug](https://github.com/Tobi007-del/tmg-media-player/issues) | [Discussions](https://github.com/Tobi007-del/tmg-media-player/discussions)
 
+<p align="center">
+  <img src="assets/images/showcase/hero-player.png" alt="TMG Media Player running Big Buck Bunny HLS at 1080p" width="100%" />
+</p>
+
 ---
 
 ## Table of Contents
@@ -63,6 +67,16 @@ What you get out of the box:
 - **100% accessible** with full ARIA, keyboard-first, focus-managed interactions, and much more...
 
 The browser's native `controls` are a blunt tool. TMG is the upgrade.
+
+### Visual Tour
+
+|         Multi-Tech Playlist (MP4, HLS, DASH, YouTube, Vimeo, Audio)          |                   Modular Settings & Reactive Ambience                    |
+| :--------------------------------------------------------------------------: | :-----------------------------------------------------------------------: |
+| ![Multi-Tech Playlist Drawer](assets/images/showcase/playlist-multitech.png) | ![Settings Panel and Ambience](assets/images/showcase/settings-panel.png) |
+
+|                  Adaptive HLS / DASH Quality Selection                   |                     Clean Full Control Bar                      |
+| :----------------------------------------------------------------------: | :-------------------------------------------------------------: |
+| ![Adaptive HLS Quality Selector](assets/images/showcase/quality-hls.png) | ![Hero Player Controls](assets/images/showcase/hero-player.png) |
 
 ---
 

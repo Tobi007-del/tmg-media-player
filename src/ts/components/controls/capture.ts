@@ -19,6 +19,7 @@ export class CaptureButton extends BaseComponent<CaptureConfig, ComponentState, 
   public override wire(): void {
     // Features Gating
     this.media.on("features.frameCapture", this.gate, { init: true, signal: this.signal });
+    this.ctlr.plug("settings.poster")?.state.on("visible", this.gate, { signal: this.signal });
     // Event Listeners
     addSafeClicks(this.el, this.handleClick, this.handleDblClick, { signal: this.signal });
     // Ctlr Config Listeners
@@ -37,6 +38,10 @@ export class CaptureButton extends BaseComponent<CaptureConfig, ComponentState, 
     this.state.cmd = formatActionTooltip(this.settings, (this.state.cmdKey = "capture"));
     this.el.title = `${this.state.label} ${this.state.cmd} ↔ Double click→ B&W (+alt)`;
     this.setBtnARIA("Capture monochrome frame");
+  }
+
+  public get canHide(): boolean {
+    return !this.media.features.frameCapture && !this.ctlr.plug("settings.poster")?.state.visible;
   }
 }
 

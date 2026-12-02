@@ -32,8 +32,6 @@ export const MODES_THEATER_BUILD: Partial<ModesTheaterConfig> = {
   disabled: IS_MOBILE,
 };
 
-export const MODES_THEATER_SNUBLIST: string[] = ["fullscreen", "miniplayer", "floating"];
-
 export const MODES_PICTURE_IN_PICTURE_BUILD: Partial<ModesPictureInPictureConfig> = {
   disabled: false,
   floating: {

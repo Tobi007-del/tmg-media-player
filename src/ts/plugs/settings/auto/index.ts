@@ -28,7 +28,7 @@ export class AutoPlug extends BasePlug<AutoConfig> {
     // // ---- Config -------
     this.ctlr.config.watch("settings.auto.play.value", (value) => silence(() => (this.media.intent.autoplay = value === true)), { signal: this.signal });
     // ---- Media Listeners
-    this.media.on("state.currentTime", ({ value }, st = this.media.status) => value && this.ctlr.flags.wired && st.readyState && (st.isLive ? st.ended : this.toNextTime() <= this.config.next.countdown) && this.autoNextMedia(), { init: this.ctlr.flags.wired, signal: this.signal });
+    this.media.on("state.currentTime", (_e, st = this.media.status) => this.ctlr.flags.wired && st.readyState && (st.isLive ? st.ended : this.toNextTime() <= this.config.next.countdown) && this.autoNextMedia(), { init: this.ctlr.flags.wired, signal: this.signal });
     // ---- State ---------
     this.ctlr.state.on("parentIntersecting", () => (this.aptAutoplay(this.config.pause.value, false), this.aptAutoplay()), { signal: this.signal });
     globalState.on("isVisible", this.handleGlobalIsVisible, { signal: this.signal });

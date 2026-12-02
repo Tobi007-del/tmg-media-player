@@ -2,7 +2,6 @@ import { REvent } from "sia-reactor";
 import { Controllable } from "@core/controllable";
 import { Controller } from "@core/controller";
 import { parseForARIAKS } from "@utils/keys";
-import { CtlrMedia, MediaFeatures } from "@defs/contract";
 import { ComponentConstructor, ComponentState } from "./types";
 
 export abstract class BaseComponent<Config = any, State extends ComponentState = any, El extends HTMLElement = HTMLElement> extends Controllable<Config, State> {
@@ -52,12 +51,15 @@ export abstract class BaseComponent<Config = any, State extends ComponentState =
   public show(): void {
     this.el.classList.toggle("tmg-media-control-hidden", (this.state.hidden = false));
   }
-  protected gate(e: REvent<CtlrMedia, `features.${keyof MediaFeatures}`>): void {
-    !e.value ? this.hide() : this.canShow && this.show();
-  }
-  protected get canShow(): boolean {
+  public gate(e: REvent<any>): void {
+    !e.value ? this.canHide && this.hide() : this.canShow && this.show();
+  } // REvent<CtlrMedia, `features.${keyof MediaFeatures}`>
+  public get canShow(): boolean {
     return true;
   } // override to make gating smarter; `hide()` upon creation
+  public get canHide(): boolean {
+    return true;
+  }
 
   public setBadge(val: string): void {
     val ? (this.el.dataset.badge = val) : delete this.el.dataset.badge;

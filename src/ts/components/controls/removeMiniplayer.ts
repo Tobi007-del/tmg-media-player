@@ -20,10 +20,9 @@ export class RemoveMiniplayerButton extends BaseComponent<RemoveMiniplayerConfig
   public override wire(): void {
     // Features Gating
     this.media.on("features.miniplayer", this.gate, { init: true, signal: this.signal });
+    this.media.on("state.miniplayer", this.gate, { signal: this.signal });
     // Event Listeners
     this.el.addEventListener("click", this.handleClick, { signal: this.signal });
-    // Ctlr Media Listeners
-    this.media.on("state.miniplayer", () => this[this.canShow ? "show" : "hide"](), { init: this.ctlr.flags.wired, signal: this.signal });
     // ---- Config --------
     for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.escape`, this.syncARIA, { init: p === "keys.shortcuts", signal: this.signal });
   }
@@ -39,7 +38,7 @@ export class RemoveMiniplayerButton extends BaseComponent<RemoveMiniplayerConfig
     this.setBtnARIA();
   }
 
-  protected get canShow(): boolean {
+  public get canShow(): boolean {
     return this.media.state.miniplayer && !!this.media.features.miniplayer; // can take care of myself
   }
 }

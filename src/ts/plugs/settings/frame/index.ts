@@ -2,7 +2,7 @@ import { BasePlug } from "../../base";
 import type { FrameConfig } from "./types";
 import { FRAME_BUILD } from "./build";
 import { getDominantColor, getRGBBri, getRGBSat } from "@utils/color";
-import { createEl } from "@utils/dom";
+import { createEl, srcToImg } from "@utils/dom";
 import { clamp, safeNum } from "@utils/num";
 import { parseCSSTime } from "@utils/str";
 import { formatMediaTime } from "@utils/time";
@@ -29,22 +29,23 @@ export class FramePlug extends BasePlug<FrameConfig> {
     super.wire();
   }
 
-  public async extract(display: "" | "monochrome", time?: number, raw?: false, min?: number, video?: HTMLVideoElement): Promise<{ blob: Blob | null; url: string }>;
-  public async extract(display: "" | "monochrome", time?: number, raw?: true, min?: number, video?: HTMLVideoElement): Promise<{ canvas: HTMLCanvasElement; context: CanvasRenderingContext2D }>;
-  public async extract(display: string = "", time = safeNum(this.media.state.currentTime), raw = false, min = 0, video = (this.ctlr.isNativeTech ? this.media.pseudoElement : this.media.element) as HTMLVideoElement): Promise<any> {
-    if (!this.media.features.frameCapture) return raw ? { canvas: this.exportCanvas, context: (this.exportCtx.clearRect(0, 0, this.exportCanvas.width, this.exportCanvas.height), this.exportCtx) } : { blob: null, url: "" };
-    if (video !== this.media.element) {
+  public async extract(display: "" | "monochrome", time?: number, raw?: false, min?: number, source?: HTMLVideoElement | HTMLImageElement): Promise<{ blob: Blob | null; url: string }>;
+  public async extract(display: "" | "monochrome", time?: number, raw?: true, min?: number, source?: HTMLVideoElement | HTMLImageElement): Promise<{ canvas: HTMLCanvasElement; context: CanvasRenderingContext2D }>;
+  public async extract(display: string = "", time = safeNum(this.media.state.currentTime), raw = false, min = 0, source: HTMLVideoElement | HTMLImageElement = (this.ctlr.isNativeTech ? this.media.pseudoElement : this.media.element) as HTMLVideoElement): Promise<any> {
+    const isImg = source instanceof HTMLImageElement;
+    if (!isImg && !this.media.features.frameCapture) return raw ? { canvas: this.exportCanvas, context: (this.exportCtx.clearRect(0, 0, this.exportCanvas.width, this.exportCanvas.height), this.exportCtx) } : { blob: null, url: "" };
+    if (!isImg && source !== this.media.element) {
       if (this.ctlr.state.frameReadyPromise) await this.ctlr.state.frameReadyPromise; // wait for it to get set by last getter 5 lines below
-      if (Math.abs(video.currentTime - time) > 0.01 || !video.readyState) {
-        this.ctlr.state.frameReadyPromise ??= new Promise<null>((res, _, cb = () => (clearTimeout(t), res(null)), t?: any) => ([video.readyState ? "timeupdate" : "loadeddata", "error"].forEach((ev) => video.addEventListener(ev, cb, { once: true, signal: this.signal })), (t = setTimeout(cb, 15000, this.signal)))); // me sef no small, been burned
-        video.currentTime = time; // small epsilon tolerance for video time comparison - 0.01(10ms)
+      if (Math.abs(source.currentTime - time) > 0.01 || !source.readyState) {
+        this.ctlr.state.frameReadyPromise ??= new Promise<null>((res, _, cb = () => (clearTimeout(t), res(null)), t?: any) => ([source.readyState ? "timeupdate" : "loadeddata", "error"].forEach((ev) => source.addEventListener(ev, cb, { once: true, signal: this.signal })), (t = setTimeout(cb, 15000, this.signal)))); // me sef no small, been burned
+        source.currentTime = time; // small epsilon tolerance for video time comparison - 0.01(10ms)
       }
       this.ctlr.state.frameReadyPromise = await this.ctlr.state.frameReadyPromise;
     }
-    (this.exportCanvas.width = video.videoWidth || min), (this.exportCanvas.height = video.videoHeight || min);
+    if (!isImg) (this.exportCanvas.width = source.videoWidth || min), (this.exportCanvas.height = source.videoHeight || min);
+    else (this.exportCanvas.width = source.naturalWidth || min), (this.exportCanvas.height = source.naturalHeight || min);
     this.exportCtx.filter = `${withMeta({ live: true }, () => this.settings.css.filter as string)}${display === "monochrome" ? " grayscale(100%)" : ""}`;
-    this.exportCtx.drawImage(video, 0, 0, this.exportCanvas.width, this.exportCanvas.height);
-    this.exportCtx.filter = "none";
+    this.exportCtx.drawImage(source, 0, 0, this.exportCanvas.width, this.exportCanvas.height), (this.exportCtx.filter = "none");
     if (raw === true) return { canvas: this.exportCanvas, context: this.exportCtx };
     let blob: Blob | null | false | 0 = null;
     try {
@@ -55,28 +56,24 @@ export class FramePlug extends BasePlug<FrameConfig> {
     return { blob: blob || null, url: blob ? URL.createObjectURL(blob) : "" };
   }
 
-  public async capture(display: "" | "monochrome" = "", time = safeNum(this.media.state.currentTime)): Promise<void> {
-    if (!this.media.features.frameCapture) return;
+  public async capture(display: "" | "monochrome" = "", time = safeNum(this.media.state.currentTime), usePoster = this.ctlr.plug("settings.poster")?.state.visible): Promise<void> {
+    if (!usePoster && !this.media.features.frameCapture) return;
     this.ctlr.notify?.("capture"); // #STALLING: necessary optimistic distraction
-    const toast = this.ctlr.toast,
-      tTxt = formatMediaTime({ time, format: "human", showMs: true }),
-      fTxt = `video frame ${display === "monochrome" ? "in b&w " : ""}at ${tTxt}`,
-      tId = toast?.loading(`Capturing ${fTxt}...`, { delay: parseCSSTime(this.settings.css.notifierAnimationTime), image: window.TMG_MEDIA_ALT_IMG_SRC, tag: `tmg-${this.media.settings.metadata.title ?? "Video"}fcpa${tTxt}${display}`, signal: this.signal, ...this.config.toast }) as string,
-      frame = await this.extract(display, time, false, 0, this.media.element as HTMLVideoElement),
-      filename = `${this.media.settings.metadata.title ?? "Video"}_${display === "monochrome" ? `black&white_` : ""}at_${tTxt}.png`.replace(/[\/:*?"<>|\s]+/g, "_"); // system filename safe
-    const Save = () => {
-      toast?.loading(tId, { render: `Saving ${fTxt}`, actions: false });
-      createEl("a", { href: frame.url as string, download: filename })?.click?.();
-      toast?.success(tId, { delay: 1000, render: `Saved ${fTxt}`, actions: false });
-    };
+    const tTxt = formatMediaTime({ time, format: "human", showMs: true });
+    let fTxt = `${this.media.type} ${usePoster ? "poster" : "frame"}${display === "monochrome" ? " in b&w" : ""}${usePoster ? "" : ` at ${tTxt}`}`;
+    const tId = this.ctlr.toast?.loading(`Capturing ${fTxt}...`, { delay: parseCSSTime(this.settings.css.notifierAnimationTime), image: window.TMG_MEDIA_ALT_IMG_SRC, tag: `tmg-${this.media.settings.metadata.title ?? "Video"}fcpa${tTxt}${display}`, signal: this.signal, ...this.config.toast }),
+      frame = await this.extract(display, time, false, 0, (usePoster && (await srcToImg(this.media.state.poster).catch((err) => (usePoster = void this.ctlr.log(err, "error"))))) || (this.media.element as HTMLVideoElement)),
+      filename = `${this.media.settings.metadata.title ?? this.media.type}_${usePoster ? "poster" : "frame"}${display === "monochrome" ? `_black&white` : ""}${usePoster ? "" : `_at_${tTxt}`}.png`.replace(/[\/:*?"<>|\s]+/g, "_"); // system filename safe
+    fTxt = `${this.media.type} ${usePoster ? "poster" : "frame"}${display === "monochrome" ? " in b&w" : ""}${usePoster ? "" : ` at ${tTxt}`}`;
+    const Save = () => (this.ctlr.toast?.loading(tId, { render: `Saving ${fTxt}`, actions: false }), createEl("a", { href: frame.url, download: filename })?.click?.(), this.ctlr.toast?.success(tId, { delay: 1000, render: `Saved ${fTxt}`, actions: false }));
     const Share = () => {
-      toast?.loading(tId, { render: `Sharing ${fTxt}`, actions: false });
+      this.ctlr.toast?.loading(tId, { render: `Sharing ${fTxt}`, actions: false });
       navigator.share?.({ title: this.media.settings.metadata.title ?? "Video", text: `Captured ${fTxt}`, files: [new File([frame.blob!], filename, { type: frame.blob!.type })] }).then(
-        () => toast?.success(tId, { render: `Shared ${fTxt}`, actions: false }),
-        () => toast?.error(tId, { render: `Failed sharing ${fTxt}`, autoClose: this.config.toast.autoClose, actions: { Save } })
-      ) || toast?.warn(tId, { delay: 1000, render: `Couldn't share ${fTxt}`, autoClose: this.config.toast.autoClose, actions: { Save } });
+        () => this.ctlr.toast?.success(tId, { render: `Shared ${fTxt}`, actions: false }),
+        () => this.ctlr.toast?.error(tId, { render: `Failed sharing ${fTxt}`, autoClose: this.config.toast.autoClose, actions: { Save } })
+      ) || this.ctlr.toast?.warn(tId, { delay: 1000, render: `Couldn't share ${fTxt}`, autoClose: this.config.toast.autoClose, actions: { Save } });
     };
-    frame?.url ? toast?.success(tId, { render: `Captured ${fTxt}`, image: frame.url, actions: { Save, Share }, onClose: () => URL.revokeObjectURL(frame.url), autoClose: this.config.toast.autoClose }) : toast?.error(tId, { render: `Failed capturing ${fTxt}` });
+    frame?.url ? this.ctlr.toast?.success(tId, { render: `Captured ${fTxt}`, image: frame.url, actions: { Save, Share }, onClose: () => URL.revokeObjectURL(frame.url), autoClose: this.config.toast.autoClose }) : this.ctlr.toast?.error(tId, { render: `Failed capturing ${fTxt}` });
   }
 
   public async getGoodTime({ time: t = safeNum(this.media.state.currentTime), searchDuration: s = this.config.main.searchDuration, saturation: sat = this.config.main.minSaturation, brightness: bri = this.config.main.minBrightness } = NIL): Promise<number | undefined> {
@@ -92,7 +89,11 @@ export class FramePlug extends BasePlug<FrameConfig> {
   private findSeq = 0;
 
   public async getMainColor(time?: number, poster = this.config.main.usePoster || !this.media.features.frameCapture || !this.media.status.loadedData ? this.media.state.poster : "", config?: Parameters<typeof this.getGoodTime>[0]): Promise<string | null> {
-    return getDominantColor(poster ? poster : (await this.extract("", time ?? (await this.getGoodTime(config)), true, 1)).canvas).catch((err) => (this.ctlr.log(err, "error"), null)); // #LESS: error not worth notifying
+    try {
+      return await getDominantColor(poster ? await srcToImg(poster) : (await this.extract("", time ?? (await this.getGoodTime(config)), true, 1)).canvas);
+    } catch (err) {
+      return this.ctlr.log(err, "error"), null; // #LESS: error not worth notifying
+    }
   }
 
   public moveFrame(dir: "forwards" | "backwards" = "forwards"): void {

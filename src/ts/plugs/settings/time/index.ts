@@ -57,8 +57,8 @@ export class TimePlug extends BasePlug<TimeConfig> {
 
   protected handleCurrentTimeState({ value }: REvent<CtlrMedia, "state.currentTime">, curr = safeNum(value), { intent: int, state: s, status: st, settings: set } = this.media): void {
     if (st.ads) return;
-    (curr < this.config.min || curr > this.config.max) && silence(() => (s.loop ? (int.currentTime = this.config.min) : (int.paused = true))); // "Time Clamp Guard" if transaction
-    if (st.readyState && curr > this.config.min + 1 && this.ctlr.flags.wired) (this.writing = true), (this.config.start = curr > set.minTimePlayed && (st.isLive ? !st.ended : curr < this.actualEnd - set.minTimePlayed) ? curr : this.config.min), (this.writing = false);
+    if (curr < this.config.min || curr > this.config.max) silence(() => (s.loop ? (int.currentTime = this.config.min) : (int.paused = true))); // "Time Clamp Guard" if transaction
+    if (this.ctlr.flags.wired && st.readyState) (this.writing = true), (this.config.start = curr > set.minTimePlayed && (st.isLive ? !st.ended : curr < this.actualEnd - set.minTimePlayed) ? curr : this.config.min), (this.writing = false);
   }
   protected writing = false;
 

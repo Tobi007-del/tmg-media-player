@@ -19,10 +19,9 @@ export class ExpandMiniplayerButton extends BaseComponent<ExpandMiniplayerConfig
   public override wire(): void {
     // Features Gating
     this.media.on("features.miniplayer", this.gate, { init: true, signal: this.signal });
+    this.media.on("state.miniplayer", this.gate, { signal: this.signal });
     // Event Listeners
     this.el.addEventListener("click", this.handleClick, { signal: this.signal });
-    // Ctlr Media Listeners
-    this.media.on("state.miniplayer", () => this[this.canShow ? "show" : "hide"](), { init: this.ctlr.flags.wired, signal: this.signal });
     // Post Wiring
     this.syncARIA();
   }
@@ -36,7 +35,7 @@ export class ExpandMiniplayerButton extends BaseComponent<ExpandMiniplayerConfig
     this.setBtnARIA();
   }
 
-  protected get canShow(): boolean {
+  public get canShow(): boolean {
     return this.media.state.miniplayer && !!this.media.features.miniplayer; // can take care of myself
   }
 }

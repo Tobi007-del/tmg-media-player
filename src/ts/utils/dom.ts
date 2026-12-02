@@ -1,6 +1,7 @@
 import { NOOP } from "sia-reactor";
 import { bindCleanupToSignal as bindSig } from "./fn";
 import { Dimensions } from "@defs/generics";
+import { createEl } from "@t007/utils";
 const win = "undefined" !== typeof window ? window : undefined;
 
 // Element Factory
@@ -9,6 +10,12 @@ export { initVScrollerator } from "@t007/utils/hooks/vanilla";
 
 // Resource Loading
 export { loadResource } from "@t007/utils";
+
+export async function srcToImg(src: string) {
+  return await new Promise<HTMLImageElement>((res, rej) => {
+    const i = createEl("img", { crossOrigin: "anonymous", src: String(src), onload: () => res(i), onerror: () => rej(new Error(`Image load error: ${src}`)) });
+  });
+}
 
 // Fullscreen & Picture-in-Picture
 export const queryFullscreen = (d = document): boolean => Boolean(queryFullscreenEl(d));

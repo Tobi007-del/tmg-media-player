@@ -13,8 +13,7 @@ export class TheaterButton extends BaseComponent<TheaterConfig, ComponentState, 
 
   public override create() {
     this.paths = canMorphSVG(IconRegistry.get("enterTheater", true), IconRegistry.get("exitTheater", true));
-    this.element = createEl("button", { className: "tmg-media-theater-btn", type: "button", innerHTML: this.paths ? IconRegistry.get("enterTheater", true).replace('class=""', 'class="tmg-media-theater-icon"') : IconRegistry.get("enterTheater") + IconRegistry.get("exitTheater") }, { draggableControl: "", controlId: this.name });
-    return this.hide(), this.element;
+    return (this.element = createEl("button", { className: "tmg-media-theater-btn", type: "button", innerHTML: this.paths ? IconRegistry.get("enterTheater", true).replace('class=""', 'class="tmg-media-theater-icon"') : IconRegistry.get("enterTheater") + IconRegistry.get("exitTheater") }, { draggableControl: "", controlId: this.name }));
   }
 
   public override wire(): void {
@@ -24,7 +23,6 @@ export class TheaterButton extends BaseComponent<TheaterConfig, ComponentState, 
     this.el.addEventListener("click", this.handleClick, { signal: this.signal });
     // Ctlr Media Listeners
     this.media.on("state.theater", () => (this.syncUI(), this.syncARIA()), { init: this.ctlr.flags.wired, signal: this.signal });
-    for (const p of ["state.miniplayer", "status.floating", "state.fullscreen"] as const) this.media.on(p, () => this[this.canShow ? "show" : "hide"](), { signal: this.signal });
     // ---- Config --------
     for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.theater`, this.syncARIA, { init: p === "keys.shortcuts", signal: this.signal });
   }
@@ -43,10 +41,6 @@ export class TheaterButton extends BaseComponent<TheaterConfig, ComponentState, 
     this.state.cmd = formatActionTooltip(this.settings, (this.state.cmdKey = "theater"));
     this.el.title = this.state.label + this.state.cmd;
     this.setBtnARIA();
-  }
-
-  protected get canShow(): boolean {
-    return !!this.media.features.theater && !this.media.state.miniplayer && !this.media.status.floating && !this.media.state.fullscreen; // can take care of myself
   }
 }
 
