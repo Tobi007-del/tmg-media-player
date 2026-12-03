@@ -1,6 +1,6 @@
 import { BaseComponent, ComponentState } from "./base";
 import { type CueLike, STYLE_PATHS } from "@plugs/settings/captions";
-import { capitalize } from "@utils/str";
+import { capitalize, uid } from "@utils/str";
 import { clamp, parseIfPercent, safeNum } from "@utils/num";
 import { createEl, observeResize } from "@utils/dom";
 import { formatVttLine, parseVttText } from "@utils/text";
@@ -43,10 +43,12 @@ export class CaptionsView extends BaseComponent<CaptionsViewConfig, ComponentSta
   }
 
   public override wire(): void {
+    // Variables Assignment
+    const key = uid("captionsResizing");
     // Event Listeners
     this.el.addEventListener("pointerdown", this.handleDragStart, { signal: this.signal });
     // Ctlr State Listeners
-    this.ctlr.state.on("dimensions.container.width", () => this.ctlr.debounce("captionsResizing", this.rerender), { init: true, signal: this.signal });
+    this.ctlr.state.on("dimensions.container.width", () => this.ctlr.debounce(key, this.rerender, 30, false, this.signal), { init: true, signal: this.signal });
     // ---- Media ---------
     this.media.on("state.objectFit", this.rerender, { signal: this.signal });
     this.config.isMain && this.media.on("state.secondaryTextTracks", this.syncBadge, { signal: this.signal });

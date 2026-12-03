@@ -99,7 +99,7 @@ export class AutoPlug extends BasePlug<AutoConfig> {
   }
 
   protected override registerMenu(): void {
-    this.ctlr.plug("settings.panel")?.menu?.registerFirst(MenuRegistry.get("settings.auto")?.(this));
+    this.ctlr.plug("settings.panel")?.menu?.registerBefore(MenuRegistry.get("settings.auto")?.(this));
   }
 
   protected override onDestroy(): void {

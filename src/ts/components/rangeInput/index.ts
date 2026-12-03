@@ -7,6 +7,7 @@ import { deepClone, mergeObjs } from "sia-reactor/utils";
 import { createEl, getWindow, observeResize } from "@utils/dom";
 import { clamp, stepNum } from "@utils/num";
 import { setTimeout } from "@utils/fn";
+import { uid } from "@utils/str";
 import { startTx, endTx, Transaction } from "sia-reactor/modules";
 
 export class RangeInput<Config extends RangeInputConfig = RangeInputConfig, State extends RangeState = RangeState> extends BaseComponent<Reactive<Config>, State, HTMLDivElement> {
@@ -43,7 +44,8 @@ export class RangeInput<Config extends RangeInputConfig = RangeInputConfig, Stat
   }
 
   public override wire(): void {
-    // Variables Asignments
+    // Variables Assignment
+    const key = uid("rangeResizing");
     this.rect = this.el.getBoundingClientRect();
     // Event Listeners
     this.el.addEventListener("pointerdown", this.handlePointerDown, { signal: this.signal });
@@ -60,7 +62,7 @@ export class RangeInput<Config extends RangeInputConfig = RangeInputConfig, Stat
     this.state.on("scrubbing", ({ value }) => this.el.classList.toggle("tmg-media-control-scrubbing", !!value), { signal: this.signal });
     this.state.on("cancelScrub", ({ value }) => this.el.classList.toggle("tmg-media-control-cancel-scrub", !!value), { signal: this.signal });
     // Config Setters
-    this.config.set("value", (value) => stepNum(value, this.config), { signal: this.signal });
+    for (const k of ["value", "previewValue"] as const) this.config.set(k, (v) => stepNum(v, this.config), { signal: this.signal });
     // ------ Watchers
     this.config.watch("value", this.onValue, { init: true, signal: this.signal }); // #SYNC: near native speed
     this.config.watch("previewValue", this.onPreviewValue, { init: true, signal: this.signal }); // #SYNC: near native speed
@@ -74,7 +76,7 @@ export class RangeInput<Config extends RangeInputConfig = RangeInputConfig, Stat
     this.config.on("divs", ({ currentTarget: { value } }) => this.syncDivs(value), { init: true, signal: this.signal });
     this.config.on("marks", ({ currentTarget: { value } }) => this.syncMarks(value), { init: true, signal: this.signal });
     // Post Wiring
-    observeResize(this.el, () => this.ctlr.throttle(`${this.el.className}Resizing`, this.handleResize, 30, false, this.signal), this.signal);
+    observeResize(this.el, () => this.ctlr.throttle(key, this.handleResize, 30, false, this.signal), this.signal);
   }
   public get canScrub(): boolean {
     return !this.config.readonly && !this.config.disabled;
@@ -105,7 +107,7 @@ export class RangeInput<Config extends RangeInputConfig = RangeInputConfig, Stat
     if (!this.state.scrubbing) return;
     this.state.scrubbing = this.state.previewing = false;
     this.ctlr.cancelRAFLoop(`${this.config.label}Inputing`);
-    this.scrub(this.getPosValue(this.state.cancelScrub ? this.lastThumbPos : this.currThumbPos), this.state.cancelScrub);
+    this.scrub(this.getPosValue(this.state.cancelScrub ? this.lastThumbPos : this.currThumbPos), this.state.cancelScrub && !this.config.scrub.sync);
     this.allowScrubbing(), this.stopPreviewing();
     this.stallCancel = true;
     for (const evt of ["pointermove", "pointerup", "pointercancel"] as const) getWindow(this.el).removeEventListener(evt, evt === "pointermove" ? this.handleInput : this.stopScrubbing);
@@ -149,7 +151,7 @@ export class RangeInput<Config extends RangeInputConfig = RangeInputConfig, Stat
   protected handleWheel(e: WheelEvent): void {
     if (this.config.wheel.disabled) return;
     e.preventDefault(), e.stopPropagation();
-    !this.tx ? this.useTx(true) : this.ctlr.debounce(`${this.config.label}WheelTx`, this.useTx, 350);
+    !this.tx ? this.useTx(true) : this.ctlr.debounce(`${this.config.label}WheelTx`, this.useTx, 350, false, this.signal);
     const dimension = this.isVertical ? getWindow(this.el).innerHeight : getWindow(this.el).innerWidth,
       pos = clamp(0, Math.abs(-e.deltaY), dimension * this.config.wheel.axisRatio) / (dimension * this.config.wheel.axisRatio);
     this.scrub(this.config.value + (-e.deltaY >= 0 ? pos : -pos) * (this.config.max - this.config.min));
@@ -230,7 +232,7 @@ export class RangeInput<Config extends RangeInputConfig = RangeInputConfig, Stat
     if (range <= 0) return;
     for (let i = 0, len = marks.length; i < len; i++) {
       const m = marks[i],
-        el = createEl("div", { className: `tmg-media-range-mark tmg-media-range-${m.type || "base"}-mark`, title: m.label || `${Math.round(m.start)}%${m.end && m.end > m.start + 1 ? ` - ${Math.round(m.end)}%` : ""}  Marked`, tabIndex: this.marksActive ? 0 : -1, onclick: this.marksActive ? () => this.scrub(m.start) : undefined, onkeydown: this.marksActive ? (e) => (/^(Enter| )$/.test(e.key) ? this.scrub(m.start) : null) : undefined }, undefined);
+        el = createEl("div", { className: `tmg-media-range-mark tmg-media-range-${m.type || "base"}-mark`, title: m.label || (this.marksActive ? `${Math.round(m.start)}%${m.end && m.end > m.start + 1 ? ` - ${Math.round(m.end)}%` : ""}  Marked` : ""), tabIndex: this.marksActive ? 0 : -1, onclick: this.marksActive ? () => this.scrub(m.start) : undefined, onkeydown: this.marksActive ? (e) => (/^(Enter| )$/.test(e.key) ? this.scrub(m.start) : null) : undefined }, undefined);
       this.syncElPos(el, (m.start - this.config.min) / range, false), this.syncElPos(el, m.end ? (m.end - m.start) / range : 0, true), els.push(el);
     }
     this.marksWrapper.append(...els);

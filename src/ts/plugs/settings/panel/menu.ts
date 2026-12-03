@@ -33,10 +33,12 @@ export class PanelMenuPin extends BasePin<PanelPlug, PanelMenuConfig> {
   public onMoreClick?: () => void;
 
   public override mount(): void {
+    // Variables Assignment
     this.element = createEl("div", { className: "tmg-media-settings-menu tmg-media-no-pointer", inert: true });
     this.mainPanel = new MainMenuPanel(this.ctlr, this.config);
     this.mainPanel.onItemClick = (item) => this.goTo(item.id);
     this.mainPanel.onMoreClick = () => this.onMoreClick?.();
+    // DOM Injection
     this.element.append(this.mainPanel.create()), this.media.container.append(this.element);
   }
   public override unmount(): void {
@@ -161,11 +163,10 @@ export class PanelMenuPin extends BasePin<PanelPlug, PanelMenuConfig> {
       if (item.hidden.configPaths) for (const path of item.hidden.configPaths) this.ctlr.config.on(path, () => this.isOpen && this.syncMain(), { signal: this.signal });
       if (item.hidden.mediaPaths) for (const path of item.hidden.mediaPaths) this.media.on(path, () => this.isOpen && this.syncMain(), { signal: this.signal });
     } else if (prev) {
-      if (item.items)
-        for (const subItem of item.items) {
-          const exSub = (prev.items ??= []).find((i) => i.id === subItem.id);
-          exSub ? this.mergeItem(subItem) : prev.items.push(subItem);
-        }
+      for (const subItem of item.items ?? []) {
+        const exSub = (prev.items ??= []).find((i) => i.id === subItem.id);
+        exSub ? this.mergeItem(subItem) : prev.items.push(subItem);
+      }
       if (item.actions) prev.actions = [...(prev.actions || []), ...item.actions];
       if (item.footerActions) prev.footerActions = [...(prev.footerActions || []), ...item.footerActions];
       if (item.tipHTML && !prev.tipHTML) prev.tipHTML = item.tipHTML;
@@ -176,14 +177,11 @@ export class PanelMenuPin extends BasePin<PanelPlug, PanelMenuConfig> {
   public register(items?: SettingsMenuItem | SettingsMenuItem[]): void {
     if (items) isArr(items) ? items.forEach((item) => ((item = this.mergeItem(item)), this.registry.register(item.id, item))) : ((items = this.mergeItem(items)), this.registry.register(items.id, items)), this.isOpen && this.syncMain();
   }
-  public registerFirst(item?: SettingsMenuItem): void {
-    if (item) (item = this.mergeItem(item)), this.registry.registerFirst(item.id, item), this.isOpen && this.syncMain();
+  public registerBefore(item?: SettingsMenuItem, key?: string): void {
+    if (item) (item = this.mergeItem(item)), this.registry.registerBefore(item.id, item, key), this.isOpen && this.syncMain();
   }
-  public registerBefore(key: string, item?: SettingsMenuItem): void {
-    if (item) (item = this.mergeItem(item)), this.registry.registerBefore(key, item.id, item), this.isOpen && this.syncMain();
-  }
-  public registerAfter(key: string, item?: SettingsMenuItem): void {
-    if (item) (item = this.mergeItem(item)), this.registry.registerAfter(key, item.id, item), this.isOpen && this.syncMain();
+  public registerAfter(item?: SettingsMenuItem, key?: string): void {
+    if (item) (item = this.mergeItem(item)), this.registry.registerAfter(item.id, item, key), this.isOpen && this.syncMain();
   }
   public unregister(id: string): void {
     this.registry.unregister(id), this.isOpen && this.syncMain();
@@ -193,8 +191,7 @@ export class PanelMenuPin extends BasePin<PanelPlug, PanelMenuConfig> {
     this.mainPanel?.destroy();
     for (const panel of this.subPanels) panel.destroy();
     this.subPanels.length = this.navStack.length = 0;
-    this.registry.clear(), this.unmount();
-    super.onDestroy();
+    this.registry.clear(), super.onDestroy();
   }
 }
 

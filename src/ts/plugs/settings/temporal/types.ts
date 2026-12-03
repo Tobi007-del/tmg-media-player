@@ -3,7 +3,10 @@ import { TemporalConfig as ReactorTemporalConfig } from "sia-reactor/modules";
 
 export interface TemporalConfig {
   module: ReactorTemporalConfig<any>;
-  console: TemporalConsoleConfig & { disabled: boolean };
+  consoles: {
+    disabled: boolean;
+    main: Partial<TemporalConsoleConfig>;
+    ai: Partial<TemporalConsoleConfig>;
+  };
   persist: boolean;
 }
-

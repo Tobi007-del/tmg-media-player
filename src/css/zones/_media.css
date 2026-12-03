@@ -54,7 +54,6 @@
 .tmg-media-container:not(:has(.tmg-media-vb-slider:active, .tmg-media-touch-vb-notifier.tmg-media-control-active)) :is(.tmg-media, .tmg-media-filtered) {
   transition: filter var(--tmg-media-settings-transition-time) ease;
 }
-
 /* FOREIGN HOST STYLES */
 .tmg-host-div,
 .tmg-host-content {

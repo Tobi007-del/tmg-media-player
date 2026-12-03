@@ -120,8 +120,8 @@ export class PanelPlug extends BasePlug<PanelConfig, PanelState> {
         sync(cb, val === "auto", "theme");
         val === "auto" && (id.theme = this.ctlr.toast?.("The theme color will change anytime a video loads", { tag: "tmg-tync", icon: "🎨", autoClose: 15000, hideProgressBar: false, actions: { No }, onClose: () => (id.theme = ""), signal: this.signal }) || "");
       };
-    cBField.inputEl.addEventListener("input", ({ target }: any) => this.ctlr.throttle("brandColorPicking", () => setBColor(target.value), 150), { signal: this.signal }), [bField, cBField].forEach((el) => el.inputEl.addEventListener("change", ({ target }: any) => setBColor(target.value), { signal: this.signal }));
-    cTField.inputEl.addEventListener("input", ({ target }: any) => this.ctlr.throttle("themeColorPicking", () => setTColor(target.value), 150), { signal: this.signal }), [tField, cTField].forEach((el) => el.inputEl.addEventListener("change", ({ target }: any) => setTColor(target.value), { signal: this.signal }));
+    cBField.inputEl.addEventListener("input", ({ target }: any) => this.ctlr.throttle("brandColorInput", () => setBColor(target.value), 150), { signal: this.signal }), [bField, cBField].forEach((el) => el.inputEl.addEventListener("change", ({ target }: any) => setBColor(target.value), { signal: this.signal }));
+    cTField.inputEl.addEventListener("input", ({ target }: any) => this.ctlr.throttle("themeColorInput", () => setTColor(target.value), 150), { signal: this.signal }), [tField, cTField].forEach((el) => el.inputEl.addEventListener("change", ({ target }: any) => setTColor(target.value), { signal: this.signal }));
     // Helpful Tips
     const tipsBtn = createEl("button", { className: "tmg-media-settings-tips-btn", innerHTML: `<span>💡 Did You Know?</span>` });
     this.closeBtn?.insertAdjacentElement("afterend", tipsBtn);

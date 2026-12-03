@@ -188,7 +188,7 @@ export class CaptionsPlug extends BasePlug<CaptionsConfig, CaptionsState> {
     this.media.tech.polyfill("textVisible", this.media.features.activeCues), this.media.tech.polyfill("textsVisible", this.ctlr.isNativeTech && this.media.features.currentTextTrack); // this.media.features.activeCues → true
   }
   protected override registerMenu(items = MenuRegistry.get("settings.captions")?.(this), menu = this.ctlr.plug("settings.panel")?.menu): void {
-    if (items && menu) menu.unregister("captions"), isArr(items) ? items.forEach((item) => menu.registerBefore("chapters", item)) : menu.registerBefore("chapters", items);
+    if (items && menu) menu.unregister("captions"), isArr(items) ? items.forEach((item) => menu.registerBefore(item, "chapters")) : menu.registerBefore(items, "chapters");
   }
   protected override onDestroy(): void {
     this.iView?.destroy(), this.views.forEach((v) => v.destroy()), this.sViewsMaps.forEach((map) => map.forEach((v) => v.destroy()));

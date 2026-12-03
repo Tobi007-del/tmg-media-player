@@ -23,7 +23,7 @@ export class GestureBasePin<Config> extends BasePin<GesturePlug, Config> {
   }
 
   protected applyRange(key: "volume" | "brightness", percent: number, sign: string): void {
-    !this.tx ? this.useTx(true, key) : this.ctlr.debounce("gestureRangeTx", this.useTx, 350);
+    !this.tx ? this.useTx(true, key) : this.ctlr.debounce("gestureRangeTx", this.useTx, 350, false, this.signal);
     const range = this.settings[key],
       value = sign === "+" ? this.media.state[key] + percent * range.max : this.media.state[key] - percent * range.max;
     this.ctlr.plug(("settings." + key) as "settings.volume")?.handleSliderInput?.(clamp(0, Math.round(value), range.max));

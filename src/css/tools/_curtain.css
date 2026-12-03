@@ -1,3 +1,13 @@
+.tmg-media-top-curtain,
+.tmg-media-bottom-curtain,
+.tmg-media-container:where(.tmg-media-overlay, :has(.tmg-media-content :focus-visible)) {
+  --tmg-media-current-curtain-color: var(--tmg-media-curtain-color);
+}
+.tmg-media-container[data-curtain="cover"].tmg-media-previewing,
+.tmg-media-container[data-curtain="cover"] :is(.tmg-media-top-curtain, .tmg-media-bottom-curtain),
+.tmg-media-container:has(:is(.tmg-media-fast-play-notifier, .tmg-media-touch-vb-notifier).tmg-media-control-active) {
+  --tmg-media-current-curtain-color: transparent;
+}
 .tmg-media-curtain {
   position: absolute;
   left: 0;

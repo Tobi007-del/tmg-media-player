@@ -32,7 +32,7 @@
 .tmg-media-settings-menu.tmg-media-smenu-down.tmg-media-smenu-fallback {
   transform: none;
 }
-
+/* General */
 :where(.tmg-media-settings-menu) svg {
   width: calc(var(--tmg-media-current-unit) / 1.3);
   height: calc(var(--tmg-media-current-unit) / 1.3);
@@ -47,7 +47,6 @@
 .tmg-media-smenu-redo-btn svg {
   transform: scaleX(-1);
 }
-
 /* Panel */
 .tmg-media-smenu-panel {
   display: flex;
@@ -73,10 +72,6 @@
   overflow-y: auto;
   overflow-x: hidden;
 }
-.tmg-host-container .sia-t-console-dock {
-  bottom: var(--tmg-media-current-global-safe-inset-bottom);
-}
-
 /* Panel Header */
 .tmg-media-smenu-sub-header {
   display: flex;
@@ -92,7 +87,6 @@
   margin-left: calc(var(--tmg-media-current-unit) / 6);
   cursor: pointer;
 }
-
 /* Panel Actions */
 :is(.tmg-media-smenu-footer-actions, .tmg-media-smenu-sub-actions) {
   display: flex;
@@ -118,7 +112,6 @@
   border: none;
   margin: 0;
 }
-
 /* Panel Footer */
 .tmg-media-smenu-sub-footer {
   padding: calc(var(--tmg-media-current-unit) / 2);
@@ -128,7 +121,6 @@
 .tmg-media-smenu-sub-footer:empty {
   display: none;
 }
-
 /* Lists */
 .tmg-media-smenu-main-list,
 .tmg-media-smenu-select-list:not(:empty),
@@ -142,7 +134,6 @@
   padding: calc(var(--tmg-media-current-unit) / 2.5) calc(var(--tmg-media-current-unit) / 1.75);
   text-align: center;
 }
-
 /* Rows */
 :is(.tmg-media-smenu-row, .tmg-media-smenu-select-option, .tmg-media-smenu-group-row, .tmg-media-smenu-more-btn) {
   display: flex;
@@ -177,7 +168,6 @@
   background: rgb(from currentColor r g b / 0.1);
   margin: 0 calc(var(--tmg-media-current-unit) / 2);
 }
-
 /* Row Anatomy */
 :is(.tmg-media-smenu-row-label-wrapper, .tmg-media-smenu-group-label-wrapper, .tmg-media-smenu-select-label-wrapper) {
   flex-grow: 1;
@@ -194,20 +184,12 @@
   overflow: auto hidden;
   scrollbar-width: none;
 }
-.tmg-media-smenu-select-progress {
-  opacity: 0.4;
-  background-color: currentColor;
-  z-index: -1;
-}
 :is(.tmg-media-smenu-row-value, .tmg-media-smenu-group-value, .tmg-media-smenu-row-info, .tmg-media-smenu-group-info, .tmg-media-smenu-select-info) {
   color: rgb(from currentColor r g b / 0.7);
   position: relative;
   overflow: hidden;
   min-width: 0;
   max-width: 50%;
-}
-.tmg-media-smenu-select-option:has(button) .tmg-media-smenu-select-info {
-  max-width: 30%;
 }
 :is(.tmg-media-smenu-row-value, .tmg-media-smenu-group-value) {
   display: flex;

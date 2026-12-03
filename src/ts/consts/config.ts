@@ -10,7 +10,7 @@ export const CONFIG_BUILD: DeepPartial<CtlrConfig> = {
       /media\.settings\.(defaultMuted|defaultPlaybackRate|flushKeys)/,
       /settings\.(techOrder|persist|panel|errors|ambience|objectFit|volume|brightness|playbackRate)/,
       /settings\.keys\.(rankedMatch|linkedPhase|overrides|blocks|moddedlist)/,
-      /settings\.temporal\.(console|module)/,
+      /settings\.temporal\.(consoles|module)/,
       "settings.notifiers.centerBlocks",
       "settings.frame.main",
       /\.(whitelist|blacklist|min|max|skip|start|end|css)($|\.)/, // Safe because nodes (like volume) are already blocked above

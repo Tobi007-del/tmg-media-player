@@ -67,14 +67,13 @@
 .tmg-media-settings-top-panel > *:first-child {
   margin-right: auto;
 }
+/* #BETA: clean swap-in with beta for now */
 .tmg-media-settings-bottom-panel > p {
   color: var(--tmg-media-brand-accent-color);
   font-size: calc(var(--tmg-media-current-unit));
   text-align: center;
   margin-block: auto calc(var(--tmg-media-current-unit) / 3);
 }
-
-/* #BETA: clean swap-in with beta for now */
 .tmg-media-settings-bottom-panel > div {
   width: calc(var(--tmg-media-current-unit) * 11);
   display: flex;

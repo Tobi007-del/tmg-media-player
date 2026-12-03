@@ -101,7 +101,7 @@ export class AmbiencePlug extends BasePlug<AmbienceConfig, AmbienceState> {
   }
 
   protected override registerMenu(): void {
-    this.ctlr.plug("settings.panel")?.menu?.registerFirst(MenuRegistry.get("settings.ambience")?.(this));
+    this.ctlr.plug("settings.panel")?.menu?.registerBefore(MenuRegistry.get("settings.ambience")?.(this));
   }
 }
 

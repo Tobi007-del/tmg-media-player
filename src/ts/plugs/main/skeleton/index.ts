@@ -83,7 +83,7 @@ export class SkeletonPlug extends BasePlug<SkeletonConfig> {
   }
 
   protected registerMenu(): void {
-    setTimeout(() => super.registerMenu(), 0, this.signal), this.ctlr.plug("settings.panel")?.menu?.registerFirst(MenuRegistry.get("actions")?.(this.ctlr));
+    setTimeout(() => super.registerMenu(), 0, this.signal), this.ctlr.plug("settings.panel")?.menu?.registerBefore(MenuRegistry.get("actions")?.(this.ctlr));
   }
 }
 

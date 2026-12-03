@@ -37,11 +37,11 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
 
   public override mount(): void {
     // Variables Assignment
-    this.ai?.mount?.();
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) return;
-    this.recognition = new SpeechRecognition();
-    Object.assign(this.recognition, { continuous: true, interimResults: true, onresult: this.onResult, onend: this.onEnd, onerror: this.onError });
+    if (SpeechRecognition) this.recognition = new SpeechRecognition();
+    this.recognition && Object.assign(this.recognition, { continuous: true, interimResults: true, onresult: this.onResult, onend: this.onEnd, onerror: this.onError });
+    // Utility Injection
+    this.ai?.mount?.();
   }
 
   public override wire(): void {
@@ -70,6 +70,8 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
     this.ctlr.config.on("settings.voice.toasts.quoter", ({ type, value, target: { key } }) => this.view?.update(this.TIDS.QUOTER, type !== "update" ? value : ({ [key]: value } as any)), { signal: this.signal });
     this.ctlr.config.on("settings.voice.toasts.router", ({ type, value, target: { key } }) => this.view?.update(this.TIDS.ROUTER, type !== "update" ? value : ({ [key]: value } as any)), { signal: this.signal });
     this.ctlr.config.on("disabled", this.syncListener, { signal: this.signal });
+    // Utility Injection
+    this.ai?.wire();
     // Post Wiring
     this.ctlr.learn("voiceWake", { voice: { stage: "anytime", match: "chunk" } }, this.signal);
     this.ctlr.learn("voiceQuit", { voice: { stage: "anytime" } }, this.signal);
@@ -80,7 +82,7 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
     this.ctlr.learn("voiceClear", { fn: this.reset, voice: { stage: "pre-route" } }, this.signal);
     this.ctlr.learn("/", { fn: () => this.input()?.focus(), keyboard: { phase: "keyup" }, system: true, label: "Voice: Focus input", gates: ["voiceFocus"] }, this.signal);
     this.ctlr.flags.wired ? this.syncListener() : this.ctlr.state.wonce("readyState", this.syncListener, { signal: this.signal }); // #HEAVY: waits for !light. If wake word is enabled, start the engine immediately in "sleep" mode
-    this.ai?.wire?.(), super.wire();
+    super.wire();
   }
 
   protected onResult(e: any, transcript = ""): void {

@@ -1,3 +1,10 @@
+.tmg-host-container .sia-t-console {
+  max-height: calc(100dvh - 40px - var(--tmg-media-current-global-safe-inset-bottom));
+}
+.tmg-host-container .sia-t-console-dock {
+  bottom: var(--tmg-media-current-global-safe-inset-bottom);
+}
+
 .tmg-host-container:where(.tmg-media-mobile:not(.tmg-media-floating-player, .tmg-media-miniplayer)) {
   --tmg-media-current-controls-column-gap: calc(var(--tmg-media-current-unit) / 1.25);
 }

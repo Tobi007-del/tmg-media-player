@@ -1,5 +1,14 @@
 # tmg-media-player
 
+## 1.0.8
+
+### Patch Changes
+
+- Fixed captions resize rerendering and range slider resize throttle collisions across multiple instances
+- Made range input previews snap to `step`, fixed scrub cancellation on synced sliders, and hid default mark tooltips on decorative ticks
+- Refactored `settings.temporal.console` to `settings.temporal.consoles` (`main` and `ai`) with remembered open state and AI console gated on active voice/AI mode
+- Gated Voice AI speech (`talk`) when AI mode is inactive and simplified registry ordering (`registerBefore`/`registerAfter`)
+
 ## 1.0.7
 
 ### Patch Changes

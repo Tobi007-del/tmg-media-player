@@ -9,7 +9,7 @@ export const PERSIST_BUILD: Partial<PersistConfig> = {
   },
   blacklist: {
     config: ["actions.blacklist", "actions.devlist"],
-    media: ["state.sources", "state.tracks", "state.poster", "settings.srcObject"], // "state.src", "state.paused", "state.fullscreen" (gesture), "state.pictureInPicture" (gesture)
+    media: ["state.sources", "settings.srcObject", "state.tracks", "state.poster"], // "state.src", "state.paused" (gesture?), "state.fullscreen" (gesture), "state.pictureInPicture" (gesture)
   },
   mirrorReads: true,
   mirrorWrites: true,

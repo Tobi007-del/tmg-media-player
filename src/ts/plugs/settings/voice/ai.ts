@@ -76,7 +76,7 @@ export class VoiceAiPin extends BasePin<VoicePlug, VoiceAiConfig, VoiceAiState> 
   }
 
   protected handleActive({ type, value }: REvent<CtlrConfig, "settings.voice.ai.active">): void {
-    if (type !== "init") value ? this.prewarm() : this.quiet(), (this.plug.config.active.value = true), this.text();
+    if (type !== "init") value ? this.prewarm() : this.quiet(), this.text(), (this.plug.config.active.value = true);
     this.media.container.classList.toggle("tmg-media-ai", value);
   }
 
@@ -137,7 +137,7 @@ export class VoiceAiPin extends BasePin<VoicePlug, VoiceAiConfig, VoiceAiState> 
     this.texter?.render(!this.state.speech || !this.config.active || !this.plug.state.routing ? null : [{ text: `<v ✨>${formatAiText(this.state.speech)}</v>`, size: "calc(var(--t007-toast-width) * 1.2)", scroll: this.state.status && !this.module.canRedo ? "up" : undefined, fluid: true }]);
   }
   public talk(text = this.state.speech, speech = cleanSpeech(text)): void {
-    if (speech && this.talker && this.config.feedback.volume) clearTimeout(this.utteredId), this.utterances.push(new SpeechSynthesisUtterance(speech)), this.drain();
+    if (speech && this.talker && this.config.active && this.plug.state.routing && this.config.feedback.volume) clearTimeout(this.utteredId), this.utterances.push(new SpeechSynthesisUtterance(speech)), this.drain();
   }
 
   protected record<T extends any>(role: "user" | "assistant", raw: T, content = isStr(raw) ? raw : JSON.stringify(raw)): T {

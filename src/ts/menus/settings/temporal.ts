@@ -1,7 +1,7 @@
 import type { MaybeFn, MenuBadge, SettingsMenuItem } from "@menus/types";
 import type { TemporalPlug } from "@plugs/settings/temporal";
 import { isArr } from "@t007/utils";
-import { fpath, fvalue } from "@utils/str";
+import { fpath, fvalue, uid } from "@utils/str";
 import type { Controller } from "@core/controller";
 import type { MediaFeatures } from "@defs/contract";
 import type { TemporalModule } from "sia-reactor/modules";
@@ -37,7 +37,7 @@ export const getTemporalHistoryMenu = (ctlr: Controller, mdle: TemporalModule<an
         .reverse();
     },
     onChange: (val: string, match = val.match(/\((\d+)\)/)) => match && mdle.jumpTo(Number(match[1])),
-    onWire: (syncUI, sig, _tk = `tt_${id}_${Math.random()}`, _sync = () => ctlr.throttle(_tk, () => (syncUI(), ctlr.plug("settings.panel")?.menu?.syncUI(id)), 30, false, sig || signal)) => {
+    onWire: (syncUI, sig, key = uid("temporalMenuSyncing"), _sync = () => ctlr.throttle(key, () => (syncUI(), ctlr.plug("settings.panel")?.menu?.syncUI(id)), 30, false, sig || signal)) => {
       for (const k of ["currentFrame", "history", "tracking", "paused"]) mdle.state.on(k as any, _sync, { signal: sig || signal });
       ctlr.config.on("devMode", _sync, { signal: sig || signal }), mdle.config.on("whitelist", _sync, { signal: sig || signal });
     },
@@ -78,9 +78,9 @@ export const getSettingsTemporalMenu = (plug: TemporalPlug): SettingsMenuItem =>
       value: () => (plug.config.module.limit ? "On" : "Off"),
       configPaths: ["settings.temporal.module.limit"],
       tipHTML: "🌌 Step through the space-time continuum. Rewind your mistakes, replay interactions.",
-      actions: [{ id: "toggleConsole", label: () => (plug.config.console.disabled ? "Show console" : "Hide console"), onClick: () => (plug.config.console.disabled = !plug.config.console.disabled), hidden: () => !plug.ctlr.config.devMode }],
+      actions: [{ id: "toggleConsole", label: () => (plug.config.consoles.disabled ? "Show console" : "Hide console"), onClick: () => (plug.config.consoles.disabled = !plug.config.consoles.disabled), hidden: () => !plug.ctlr.config.devMode }],
       onWire: (syncUI, signal, _sync = () => (syncUI(), plug.ctlr.plug("settings.panel")?.menu?.syncUI("temporal"))) => {
-        for (const k of ["devMode", "settings.temporal.console.disabled"]) plug.ctlr.config.on(k as any, _sync, { signal });
+        for (const k of ["devMode", "settings.temporal.consoles.disabled"]) plug.ctlr.config.on(k as any, _sync, { signal });
       },
       items: [{ id: "temporalPersist", label: "Persistence", widget: "toggle", value: () => plug.config.persist, badge: { label: "labs" }, onChange: (val: boolean) => (plug.config.persist = val), configPaths: ["settings.temporal.persist"], title: "Save your state history across page reloads" }, getTemporalHistoryMenu(plug.ctlr, plug.module, { id: "temporalHistory", label: "History", signal: plug.signal })],
     },

@@ -1,7 +1,7 @@
 import { BasePlug } from "../../base";
 import { TEMPORAL_BUILD, TEMPORAL_DOCKLIST } from "./build";
 import type { TemporalConfig } from "./types";
-import { createReactorSync, fanout } from "sia-reactor/utils";
+import { createReactorSync, fanout, isObj } from "sia-reactor/utils";
 import { createTxPathMerger, TemporalModule, Transaction } from "sia-reactor/modules";
 import { TemporalConsole } from "sia-reactor/adapters/vanilla";
 import { getCtlrIdx } from "@tools/player";
@@ -18,8 +18,7 @@ export class TemporalPlug extends BasePlug<TemporalConfig> {
   public static readonly plugName = "temporal";
   public static readonly BUILD = TEMPORAL_BUILD;
   public module!: TemporalModule<any>;
-  public console?: TemporalConsole | undefined;
-  public aiConsole?: TemporalConsole | undefined;
+  public consoles: Record<"main" | "ai", TemporalConsole | null> = { main: null, ai: null };
   public docklist = TEMPORAL_DOCKLIST;
   public teachBasics = limited(() => this.ctlr.toast?.(`Undo your actions ${!IS_MOBILE && this.teachBasics.left > 3 ? "with <b>Ctrl</b>+<b>Z</b>" : "in settings"}`, { ...tutorialOpts(this.teachBasics.block, { [`<span title='Open history'>${IconRegistry.get("settings")}</span>`]: (_, __, menu = this.ctlr.plug("settings.panel")?.menu) => (menu?.open(), menu?.goTo("advanced.temporal.temporalHistory")) }), tag: "tmg-untr", signal: this.signal }), { key: `${luid()}_undo_basics`, maxTimes: 8, perSession: 2 });
 
@@ -46,10 +45,10 @@ export class TemporalPlug extends BasePlug<TemporalConfig> {
     // ----------- Listeners
     for (const p of this.docklist) this.media.on(p as any, ({ value }) => this.redock(value), { signal: this.signal }); // if dev didn't hardcode
     // ---- Config --------
-    this.ctlr.config.on("settings.temporal.console.disabled", this.handleConsoleDisabled, { init: true, signal: this.signal });
+    for (const p of ["temporal.consoles.disabled", "voice.active.value", "voice.ai.active"] as const) this.ctlr.config.on(`settings.${p}`, this.syncConsoles, { init: p === "voice.ai.active", signal: this.signal });
+    for (const k of ["main", "ai"] as const) this.ctlr.config.on(`settings.temporal.consoles.${k}`, ({ currentTarget: { value } }) => this.consoles[k] && fanout(this.consoles[k].config, value), { signal: this.signal });
     this.ctlr.config.on("settings.temporal.persist", this.handlePersist, { init: true, signal: this.signal });
-    this.ctlr.config.on("settings.temporal.console", ({ currentTarget: { value } }) => (this.console && fanout(this.console.config, value), this.aiConsole && fanout(this.aiConsole.config, value)), { signal: this.signal });
-    this.ctlr.config.on("settings.css.brandColor", ({ value }) => (this.console && (this.console.config.color = value as string), this.aiConsole && (this.aiConsole.config.color = value as string)), { signal: this.signal });
+    this.ctlr.config.on("settings.css.brandColor", ({ value }) => Object.values(this.consoles).forEach((c) => c && (c.config.color = value as string)), { signal: this.signal });
     // Post Wiring
     this.ctlr.learn("temporalUndo", { fn: this.module.undo, keyboard: { phase: "keydown" } }, this.signal), this.ctlr.learn("temporalRedo", { fn: this.module.redo, keyboard: { phase: "keydown" } }, this.signal);
     super.wire();
@@ -59,27 +58,29 @@ export class TemporalPlug extends BasePlug<TemporalConfig> {
     return (entry: any, history: any, e: any) => !e.ai && (v ? v(entry, history, e) : entry);
   }
 
-  protected handleConsoleDisabled(e: REvent<CtlrConfig, "settings.temporal.console.disabled">, aim = this.ctlr.plug("settings.voice")?.ai?.module, idx = getCtlrIdx(this.ctlr) + 1, color = this.ctlr.settings.css.brandColor as string, container = this.media.state.fullscreen ? this.media.container : undefined): void {
-    if (e.value) return this.console?.destroy(), this.aiConsole?.destroy(), (this.aiConsole = this.console = undefined);
-    this.console ||= new TemporalConsole(this.module, { title: `Player ${idx} Tape`, color, container, ...(this.config.console as Partial<TemporalConfig["console"]>) });
-    if (aim) this.aiConsole ||= new TemporalConsole(aim, { title: `Player ${idx} AI Tape`, color, container, ...(this.config.console as Partial<TemporalConfig["console"]>) });
-  }
-
   protected handlePersist(e: REvent<CtlrConfig, "settings.temporal.persist">, pmdle = this.ctlr.plug("settings.persist")?.module): void {
     if (!pmdle) return;
     isArr(pmdle.config.whitelist) ? (pmdle.config.whitelist = { "0": pmdle.config.whitelist } as any) : (pmdle.config.whitelist ||= {} as any);
-    (pmdle.config.whitelist as Record<string, string[]>)["temporal.state"] = e.value ? ["*"] : [];
+    if (isObj<Record<string, string[]>>(pmdle.config.whitelist)) pmdle.config.whitelist["temporal.state"] = e.value ? ["*"] : [];
   }
 
-  public redock(scoped = false, cont = scoped ? this.media.container : undefined): void {
-    if (!this.ctlr.build.settings.temporal.console.container) this.console && (this.console.config.container = cont), this.aiConsole && (this.aiConsole.config.container = cont);
+  public redock(scoped = false, cont = scoped ? this.media.container : undefined, build = this.ctlr.build.settings.temporal.consoles): void {
+    for (const k of ["main", "ai"] as const) if (!build[k].container && this.consoles[k]) this.consoles[k].config.container = cont;
+  }
+
+  protected syncConsoles(_e?: unknown, on = !this.config.consoles.disabled, aim = this.ctlr.plug("settings.voice")?.ai?.module, idx = getCtlrIdx(this.ctlr) + 1, color = this.ctlr.settings.css.brandColor as string, container = this.media.state.fullscreen ? this.media.container : undefined): void {
+    if (on) !this.consoles.main && (this.consoles.main = new TemporalConsole(this.module, { title: `Player ${idx} Tape`, color, container, ...this.config.consoles.main })).state.on("open", ({ value }) => (this.config.consoles.main.startOpen = value), { signal: this.signal });
+    else this.consoles.main?.destroy(), (this.consoles.main = null);
+    if (on && aim && this.settings.voice.active.value === true && this.settings.voice.ai.active) !this.consoles.ai && ((this.consoles.ai = new TemporalConsole(aim, { title: `Player ${idx} Mind`, color, container, ...this.config.consoles.ai })).state.on("open", ({ value }) => (this.config.consoles.ai.startOpen = value), { signal: this.signal }), (this.consoles.ai.host.style.order = "-1"));
+    else this.consoles.ai?.destroy(), (this.consoles.ai = null);
   }
 
   protected syncFeatures(): void {
     this.media.tech.polyfill("temporalUndo", this.module.canUndo), this.media.tech.polyfill("temporalRedo", this.module.canRedo);
   }
+
   protected override onDestroy(): void {
-    this.console?.destroy(), this.aiConsole?.destroy(), this.module.destroy(), super.onDestroy();
+    Object.values(this.consoles).forEach((c) => c?.destroy()), this.module.destroy(), super.onDestroy();
   }
 }
 

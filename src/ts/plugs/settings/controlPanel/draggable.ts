@@ -86,7 +86,7 @@ export class ControlPanelDraggablePin extends BasePin<ControlPanelPlug, ControlP
       afterCtrl ? t.insertBefore(this.dragging!, afterCtrl) : t.append(this.dragging!);
       if (!t.dataset.dragId) for (const el of this.plug.zoneEls) this.plug.handleCompsView(el);
     };
-    this.ctlr.throttle("dragOver", handle, 500);
+    this.ctlr.throttle("controlPanelDragOver", handle, 500);
   }
   protected handleDragLeave(e: DragEvent): void {
     !this.noDropOff(e.target as HTMLElement) && (e.target as HTMLElement).classList.remove("tmg-media-dragover");

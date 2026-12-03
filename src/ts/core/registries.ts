@@ -7,6 +7,7 @@ import { CONFIG_BUILD as CB } from "@consts/config";
 import type { ComponentRegistryMap, WidgetRegistryMap, IconRegistryMap, PinRegistryMap, PlugRegistryMap, TechRegistryMap, MenuRegistryMap } from "@defs/registries";
 import { deletePath, setPath } from "sia-reactor/utils";
 import { Controller } from "./controller";
+import { isDef } from "@utils/obj";
 
 export interface RegistryItem<T> {
   name: string;
@@ -35,18 +36,15 @@ export class BaseRegistry<T> {
 }
 
 export class OrderedRegistry<T> extends BaseRegistry<T> {
-  public registerFirst(name: string, value: T, config?: any) {
-    return this.unregister(name), this.items.unshift({ name, value, config }), this;
-  }
-  public registerBefore(key: string, name: string, value: T, config?: any) {
+  public registerBefore(name: string, value: T, key?: string, config?: any) {
     this.unregister(name);
-    const idx = this.items.findIndex((i) => i.name === key);
-    return idx !== -1 ? (this.items.splice(idx, 0, { name, value, config }), this) : this.register(name, value, config);
+    const idx = !isDef(key) ? 0 : this.items.findIndex((i) => i.name === key);
+    return this.items.splice(idx === -1 ? this.items.length : idx, 0, { name, value, config }), this;
   }
-  public registerAfter(key: string, name: string, value: T, config?: any) {
+  public registerAfter(name: string, value: T, key?: string, config?: any) {
     this.unregister(name);
-    const idx = this.items.findIndex((i) => i.name === key);
-    return idx !== -1 ? (this.items.splice(idx + 1, 0, { name, value, config }), this) : this.register(name, value, config);
+    const idx = !isDef(key) ? this.items.length - 1 : this.items.findIndex((i) => i.name === key);
+    return this.items.splice(idx === -1 ? this.items.length : idx + 1, 0, { name, value, config }), this;
   }
 }
 
@@ -64,11 +62,11 @@ export class TechRegistry extends OrderedRegistry<TechConstructor> {
   public static unregister(name: string): void {
     this.instance.unregister(name);
   }
-  public static registerBefore(key: string, Tech: TechConstructor): void {
-    this.instance.registerBefore(key, Tech.techName, Tech);
+  public static registerBefore(Tech: TechConstructor, key?: string): void {
+    this.instance.registerBefore(Tech.techName, Tech, key);
   }
-  public static registerAfter(key: string, Tech: TechConstructor): void {
-    this.instance.registerAfter(key, Tech.techName, Tech);
+  public static registerAfter(Tech: TechConstructor, key?: string): void {
+    this.instance.registerAfter(Tech.techName, Tech, key);
   }
   public static pick(src: string, techOrder?: string[]): TechConstructor | null {
     return this.instance.getAll(techOrder).find((Tech) => Tech.canPlaySource(src)) || null;
@@ -91,11 +89,11 @@ export class PlugRegistry extends OrderedRegistry<PlugConstructor> {
     this.instance.unregister(fullName);
     editBuild && deletePath(CB as any, fullName);
   }
-  public static registerBefore(key: string, Plug: PlugConstructor): void {
-    this.instance.registerBefore(key, Plug.fullName, Plug);
+  public static registerBefore(Plug: PlugConstructor, key?: string): void {
+    this.instance.registerBefore(Plug.fullName, Plug, key);
   }
-  public static registerAfter(key: string, Plug: PlugConstructor): void {
-    this.instance.registerAfter(key, Plug.fullName, Plug);
+  public static registerAfter(Plug: PlugConstructor, key?: string): void {
+    this.instance.registerAfter(Plug.fullName, Plug, key);
   }
   public static getOrdered(): PlugConstructor[] {
     return this.instance.getAll();
