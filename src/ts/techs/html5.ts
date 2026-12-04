@@ -256,7 +256,7 @@ export class HTML5Tech extends BaseTech<HTMLMediaElement> {
   }
   protected handlePausedIntent(e: REvent<CtlrMedia, "intent.paused">): void {
     if (e.resolved) return;
-    this.ctlr.when("loadedMetadata", e, () => (e.value ? this.el.pause() : this.el.play().catch((err) => (this.ctlr?.log(err, "error"), !e.value && err?.name === "NotAllowedError" && this.ctlr.gesture("paused", "play", null, "Play", "Playback", false), this.signal && !this.signal.aborted && this.setPauseState()))), undefined, this.isAlien && !e.value); // #LESS: error not worth notifying; `.play()` promises hence `always` override
+    this.ctlr.when("loadedMetadata", e, () => (e.value ? this.el.pause() : this.el.play().catch((err) => (err?.name === "NotAllowedError" ? this.ctlr.gesture("paused", "play", null, "Play", "Playback", false) : this.ctlr?.log(err, "error"), this.signal && !this.signal.aborted && this.setPauseState()))), undefined, this.isAlien && !e.value); // #LESS: error not worth notifying; `.play()` promises hence `always` override
     e.resolve(this.name);
   }
   // --- Feature States ---

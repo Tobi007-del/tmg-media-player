@@ -2,6 +2,7 @@ import { DeepPartial } from "sia-reactor";
 import { CaptionsConfig } from "./types";
 import { TEMPORAL_BUILD } from "@plugs/settings/temporal/build";
 import { CSS_CLASSLIST } from "@plugs/settings/css/build";
+import { isObj } from "@utils/obj";
 
 export const CAPTIONS_BUILD: DeepPartial<CaptionsConfig> = {
   multiple: false,
@@ -166,5 +167,5 @@ export const CAPTIONS_BUILD: DeepPartial<CaptionsConfig> = {
 export const STYLE_PATHS = ["font.family", "font.size", "font.color", "font.opacity", "font.weight", "font.variant", "background.color", "background.opacity", "window.color", "window.opacity", "textAlignment", "characterEdgeStyle"] as const;
 export const ROTATE_PATHS = ["font.family", "font.weight", "font.opacity", "background.opacity", "window.opacity", "characterEdgeStyle", "textAlignment"] as const;
 
-TEMPORAL_BUILD.module.whitelist.config.push(...STYLE_PATHS.map((p) => `settings.captions.${p}.value`), "settings.css.captionsBaseShadow", "settings.css.currentCaptionsX", "settings.css.currentCaptionsY");
+isObj<Record<string, string[]>>(TEMPORAL_BUILD.module!.whitelist) && TEMPORAL_BUILD.module!.whitelist.config.push(...STYLE_PATHS.map((p) => `settings.captions.${p}.value`), "settings.css.captionsBaseShadow", "settings.css.currentCaptionsX", "settings.css.currentCaptionsY");
 CSS_CLASSLIST.push("captionsCharacterEdgeStyle");

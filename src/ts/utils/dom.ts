@@ -18,6 +18,8 @@ export async function srcToImg(src: string) {
 }
 
 // Fullscreen & Picture-in-Picture
+export const isGestureErr = (err?: any) => !navigator.userActivation?.isActive && (!err?.name || /^(NotAllowed|Type)Error$/.test(err.name));
+
 export const queryFullscreen = (d = document): boolean => Boolean(queryFullscreenEl(d));
 export const queryFullscreenEl = (d = document as any): Element | null => d.fullscreenElement || d.webkitFullscreenElement || d.mozFullScreenElement || d.msFullscreenElement || null;
 

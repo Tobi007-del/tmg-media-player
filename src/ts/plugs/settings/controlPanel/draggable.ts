@@ -65,7 +65,7 @@ export class ControlPanelDraggablePin extends BasePin<ControlPanelPlug, ControlP
     this.handleDrag(), t.classList.remove("tmg-media-control-dragging"), this.media.container.classList.remove("tmg-media-control-dragging");
     if (t.dataset.dragId === "wrapper" && t.parentElement?.dataset.dragId === "wrapper") setPath(this.plug.slots, this.getShellPath(t), t);
     const changed = !this.original ? false : "child" in this.original ? this.replaced && (this.original.target !== this.replaced.target || this.original.child !== this.replaced.child) : this.dragging && (this.original.parent !== this.dragging.parentElement || this.original.next !== this.dragging.nextElementSibling);
-    if (changed) transaction(this.syncConfig, "Control panel reorder"), this.teachBasics.left ? this.teachBasics(t.dataset.controlId as any) : this.ctlr.plug("settings.temporal")?.teachBasics();
+    if (changed) transaction(this.syncConfig, "Control panel reorder"), this.teachBasics.left && this.settings.controlPanel.title ? this.teachBasics(t.dataset.controlId as any) : this.ctlr.plug("settings.temporal")?.teachBasics();
     this.original = this.replaced = this.dragging = null;
   }
 

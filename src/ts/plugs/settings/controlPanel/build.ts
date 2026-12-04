@@ -3,6 +3,7 @@ import type { Control, ControlPanelConfig, ControlPanelDraggable } from "./types
 import { IS_MOBILE } from "@utils/env";
 import { TEMPORAL_BUILD } from "@plugs/settings/temporal/build";
 import { OVERLAY_WHITELIST } from "@plugs/settings/overlay/build";
+import { isObj } from "@utils/obj";
 
 export const ROWS_ARR = [1, 2, 3] as const;
 
@@ -64,5 +65,5 @@ export const CONTROL_PANEL_BUILD: DeepPartial<ControlPanelConfig> = {
   // draggable: CONTROL_PANEL_DRAGGABLE_BUILD,
 };
 
-TEMPORAL_BUILD.module.whitelist.config.push("settings.controlPanel.timeline.marks", "settings.controlPanel.top", "settings.controlPanel.center", "settings.controlPanel.bottom");
+isObj<Record<string, string[]>>(TEMPORAL_BUILD.module!.whitelist) && TEMPORAL_BUILD.module!.whitelist.config.push("settings.controlPanel.timeline.marks", "settings.controlPanel.top", "settings.controlPanel.center", "settings.controlPanel.bottom");
 OVERLAY_WHITELIST.push("controlDragging");

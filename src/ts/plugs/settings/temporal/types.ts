@@ -5,8 +5,8 @@ export interface TemporalConfig {
   module: ReactorTemporalConfig<any>;
   consoles: {
     disabled: boolean;
-    main: Partial<TemporalConsoleConfig>;
-    ai: Partial<TemporalConsoleConfig>;
+    main: TemporalConsoleConfig;
+    ai: TemporalConsoleConfig;
   };
   persist: boolean;
 }

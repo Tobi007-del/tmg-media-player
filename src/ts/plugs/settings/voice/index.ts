@@ -97,8 +97,8 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
   protected onEnd(): void {
     (this.prevRes = false), this.config?.active.value && this.shouldListen() && this.start();
   }
-  protected onError(e: any): void {
-    if (e.error?.endsWith?.("not-allowed")) this.config.muted ? this.start() : ((this.config.active.value = false), this.view?.error("Microphone access revoked. Please check your settings.", { tag: "tmg-mard" }));
+  protected onError(e: any, active = this.config.active.value): void {
+    if (e.error?.endsWith?.("not-allowed")) this.config.muted ? this.start() : ((this.config.active.value = false), this.view?.error("Microphone access revoked. Please check your settings.", { tag: "tmg-mard", actions: this.getRouterActions(false, (id) => ((this.config.muted = true), (this.config.active.value = active), t007.toast?.dismiss(id, "instant"))), signal: this.signal }));
   }
 
   protected handleActive({ value }: REvent<CtlrConfig, "settings.voice.active.value">): void {
@@ -293,10 +293,10 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
   protected getRouterOptions(full = true): ToastOptions {
     return full ? { id: this.TIDS.QUOTER, actions: this.getRouterActions(), onClose: (_, user) => user && (this.config.active.value = false), signal: this.signal, ...this.config.toasts.quoter, ...this.getRouterOptions(false) } : { icon: this.config.toasts.quoter.icon, type: this.config.muted ? "warning" : this.config.toasts.quoter.type };
   }
-  protected getRouterActions(full = true): ToastOptions["actions"] {
+  protected getRouterActions(full = true, onMute: (id?: string) => void = () => (this.config.muted = !this.config.muted)): ToastOptions["actions"] {
     return {
       ...(full && this.state.routing && { [`<span title='Open ${this.config.ai.active ? "settings" : "actions"}'>${IconRegistry.get("settings")}</span>`]: (_, __, menu = this.ctlr.plug("settings.panel")?.menu) => (menu?.open(null), menu?.goTo(this.config.ai.active ? "advanced.interaction.voice.voiceAi" : "advanced.actions")) }),
-      [`<span title='${this.config.muted ? "Unmute" : "Mute"} mic${formatActionTooltip(this.settings, "voiceMute")}'>${IconRegistry.get(this.config.muted ? "micOff" : "mic", true)}</span>`]: () => (this.config.muted = !this.config.muted),
+      [`<span title='${this.config.muted ? "Unmute" : "Mute"} mic${formatActionTooltip(this.settings, "voiceMute")}'>${IconRegistry.get(this.config.muted ? "micOff" : "mic", true)}</span>`]: (_, t) => onMute?.(t.opts.id),
       ...(full && this.state.routing && this.config.ai.active && { [`<span title='${this.config.ai.feedback.volume ? "Mute" : "Unmute"} copilot'>${IconRegistry.get(this.config.ai.feedback.volume ? "volumeHigh" : "volumeMuted", true)}</span>`]: () => (this.config.ai.feedback.volume = this.config.ai.feedback.volume ? 0 : 1) }),
     };
   }

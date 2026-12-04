@@ -3,7 +3,7 @@ import type { ToastsConfig } from "./types";
 import { TOASTS_BUILD } from "./build";
 import { createEl } from "@utils/dom";
 import { setTimeout, clamp } from "sia-reactor/utils";
-import { Toast, ToastOptions } from "@t007/toast";
+import type { Toast, ToastOptions } from "@t007/toast";
 import { NOOP, REvent } from "sia-reactor";
 import { CtlrConfig } from "@defs/config";
 import { IconRegistry } from "@core/registries";

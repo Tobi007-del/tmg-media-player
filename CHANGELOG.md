@@ -1,5 +1,22 @@
 # tmg-media-player
 
+## 1.0.10
+
+### Patch Changes
+
+- Fixed auto-captured poster frames rendering black when preview max time is set to `0`
+- Prevented `@t007/toast` from being bundled twice in global builds and guarded toast menu option initialization
+
+## 1.0.9
+
+### Patch Changes
+
+- Improved user-gesture error detection so real playback and mode errors are reported accurately instead of prompting for a user gesture
+- Added automatic fallback to native Picture-in-Picture when floating Picture-in-Picture fails with a non-gesture error on video
+- Reduced redundant console error logging when autoplay is blocked by browser gesture policies
+- Added a quick mic mute action on the microphone permission revoked notice to mute and keep voice mode ready without blocking
+- Skipped the control panel drag-and-drop tutorial toast when the control panel title is unavailable
+
 ## 1.0.8
 
 ### Patch Changes

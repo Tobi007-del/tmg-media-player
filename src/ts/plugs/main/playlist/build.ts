@@ -2,6 +2,7 @@ import { DeepPartial } from "sia-reactor";
 import { PlaylistConfig, PlayItemConfig } from "./types";
 import { MEDIA_ITEM_BUILD } from "@consts/media";
 import { TEMPORAL_BUILD } from "@plugs/settings/temporal/build";
+import { isObj } from "@utils/obj";
 
 export const PLAYLIST_ITEM_FORMATTED: unique symbol = Symbol.for("TMG_MEDIA_PLAYLIST_ITEM_FORMATTED");
 
@@ -14,8 +15,6 @@ export const PLAYLIST_BUILD: DeepPartial<PlaylistConfig> = {
   },
   content: null,
 };
-
-TEMPORAL_BUILD.module.whitelist.config.push("playlist.content");
 
 export const PLAYLIST_ITEM_BUILD: DeepPartial<PlayItemConfig> = {
   media: MEDIA_ITEM_BUILD as any,
@@ -37,3 +36,5 @@ export const PLAYLIST_ITEM_BUILD: DeepPartial<PlayItemConfig> = {
     rolls: [],
   },
 }; // for a playlist
+
+isObj<Record<string, string[]>>(TEMPORAL_BUILD.module!.whitelist) && TEMPORAL_BUILD.module!.whitelist.config.push("playlist.content");

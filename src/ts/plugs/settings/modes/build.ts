@@ -4,6 +4,7 @@ import { ModesFullscreenConfig, ModesPictureInPictureConfig, ModesMiniplayerConf
 import { supportsFullscreen } from "@utils/dom";
 import { TEMPORAL_BUILD, TEMPORAL_DOCKLIST } from "@plugs/settings/temporal/build";
 import { OVERLAY_WHITELIST } from "@plugs/settings/overlay/build";
+import { isObj } from "@utils/obj";
 
 export const RESIZE_DIRS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const;
 
@@ -71,6 +72,6 @@ export const MODES_BUILD: DeepPartial<ModesConfig> = {
   // airplay: MODES_AIRPLAY_BUILD,
 };
 
-TEMPORAL_BUILD.module.whitelist.config.push("settings.css.currentMiniplayerX", "settings.css.currentMiniplayerY", "settings.css.currentMiniplayerWidth", "settings.css.currentMiniplayerHeight");
+isObj<Record<string, string[]>>(TEMPORAL_BUILD.module!.whitelist) && TEMPORAL_BUILD.module!.whitelist.config.push("settings.css.currentMiniplayerX", "settings.css.currentMiniplayerY", "settings.css.currentMiniplayerWidth", "settings.css.currentMiniplayerHeight");
 TEMPORAL_DOCKLIST.push("state.fullscreen", "state.pictureInPicture");
 OVERLAY_WHITELIST.push("pictureInPicture", "cast", "airplay");

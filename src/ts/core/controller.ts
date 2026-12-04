@@ -7,7 +7,7 @@ import type { TechConstructor } from "@techs/base";
 import { PlugConstructor as PC, type BasePlug as Plug } from "@plugs/base";
 import { guardAllMethods, guardMethod, isSameURL } from "@t007/utils";
 import { setTimeout, throttle, cancelTimeout, cancelRAFLoop, RAFLoop, mockAsync, debounce } from "@utils/fn";
-import { getSizeTier, getWindow } from "@utils/dom";
+import { getSizeTier, getWindow, isGestureErr } from "@utils/dom";
 import { createEl, observeIntersection, observeResize } from "@utils/dom";
 import { collator, capitalize, uncamelize } from "@utils/str";
 import { cloneMedia, getMediaReport, isFeatured, isSameSources } from "@utils/media";
@@ -152,7 +152,7 @@ export class Controller {
     this.stall.get(_key)?.(), _value ? callback(_value, null, false) : this.stall.set(_key, this.media.watch(`status.${status}`, callback, { signal }));
   } // #EXTRA-MILE: doing the most with the least
   public gesture<K extends keyof MediaIntent>(action: K, icon: string = action, err?: any, text = "Enter", label = capitalize(uncamelize<string>(action)), val: MediaIntent[K] = true as any, signal = this.signal): boolean {
-    if (navigator.userActivation?.isActive) return err && this.notice(err), false;
+    if (!isGestureErr(err)) return err && this.notice(err), false;
     let id: string | undefined;
     const onClose = this.toast ? this.media.on(`state.${action}`, ({ value }) => value === val && id && t007.toast?.dismiss(id, "instant"), { signal }) : NOOP;
     return (id = this.toast?.(`${label} requires a user gesture`, { tag: `tmg-media-${uncamelize(action, "-")}-gesture`, renotify: true, type: "error", icon, autoClose: 10000, onClose, actions: { [text]: (_, t) => (t.abort(), silence(() => (this.media.intent[action] = val)), this.media.tick(`intent.${action}`)) }, signal })), true;

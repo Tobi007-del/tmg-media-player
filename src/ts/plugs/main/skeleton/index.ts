@@ -57,8 +57,8 @@ export class SkeletonPlug extends BasePlug<SkeletonConfig> {
 
   protected handlePaused({ value, resolved, rejectable }: REvent<CtlrMedia, "state.paused" | "intent.paused">): void {
     if (rejectable && !resolved) return;
-    if (!rejectable && !value && this.config.exclusivePlay.value) for (const media of this.media.container.ownerDocument.querySelectorAll<HTMLMediaElement>(isStr(this.config.exclusivePlay.value) ? this.config.exclusivePlay.value : "video, audio")) media !== this.media.element && !media.paused && media.pause();
     this.media.container.classList.toggle("tmg-media-paused", value);
+    if (!rejectable && !value && this.config.exclusivePlay.value) for (const media of this.media.container.ownerDocument.querySelectorAll<HTMLMediaElement>(isStr(this.config.exclusivePlay.value) ? this.config.exclusivePlay.value : "video, audio")) media !== this.media.element && !media.paused && media.pause();
   }
 
   protected handleLoadedMetadataStatus({ value }: REvent<CtlrMedia, "status.loadedMetadata">, src = this.media.element.currentSrc): void {

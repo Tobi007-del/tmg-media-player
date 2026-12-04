@@ -345,3 +345,8 @@ Canonical example: `volume.ts` on `media.intent.volume` and `media.intent.muted`
 - Techs must provide `state`, `intent`, `status`, `settings` matching `MediaReport` in `contract.d.ts`
 - Tech is sovereign over its API but yields to Higher Power via `e.resolved` check
 - `tech.features` declares capabilities (`volume: true`, etc.)
+
+## Changelogs & Changesets
+
+- Uses Changesets (`.changeset/*.md` -> `CHANGELOG.md`).
+- Keep entries concise, user-facing, and docs-ready: a few tight bullet points focused on behavior and UX impact, without internal class, method, or file names (unless a public config or API changed).

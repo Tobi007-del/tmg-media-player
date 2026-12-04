@@ -5,7 +5,7 @@ import { MODES_PICTURE_IN_PICTURE_BUILD } from "./build";
 import type { REvent } from "sia-reactor";
 import type { CtlrMedia } from "@defs/contract";
 import { handleDOMMutation } from "@tools/runtime";
-import { createEl, getSizeTier, loadResource, observeMutation, supportsPictureInPicture } from "@utils/dom";
+import { createEl, getSizeTier, isGestureErr, loadResource, observeMutation, supportsPictureInPicture } from "@utils/dom";
 import { mockAsync, breath } from "@utils/fn";
 import { isStr } from "@utils/obj";
 import { isSameURL } from "@utils/str";
@@ -21,6 +21,7 @@ export class ModesPictureInPicturePin extends BasePin<ModesPlug, ModesPictureInP
   }
   public static readonly BUILD = MODES_PICTURE_IN_PICTURE_BUILD;
   public window: (Window & typeof globalThis) | null = null;
+  protected fallback = false;
   protected placeholder: PiPPlaceholder | null = null;
   protected pseudoPlaceholder: PiPPlaceholder | null = null;
 
@@ -36,7 +37,7 @@ export class ModesPictureInPicturePin extends BasePin<ModesPlug, ModesPictureInP
   }
 
   protected handlePictureInPictureIntent(e: REvent<CtlrMedia, "intent.pictureInPicture">, isPiPActive = this.ctlr.isUIActive("pictureInPicture"), canHandle = !isPiPActive && this.media.features.floating): void {
-    if (e.resolved) return;
+    if (e.resolved || (this.fallback && !(this.fallback = false))) return;
     const isActive = isPiPActive || this.ctlr.isUIActive("floating") || this.media.status.shapeShifting === "pictureInPicture";
     if (e.value && !isActive) {
       this.media.status.shapeShifting = "pictureInPicture"; // can't catch native tech
@@ -65,7 +66,7 @@ export class ModesPictureInPicturePin extends BasePin<ModesPlug, ModesPictureInP
   protected async initFloating(): Promise<void> {
     if (this.window) return;
     (window as any).documentPictureInPicture?.window?.close?.(), this.media.state.miniplayer && silence(() => (this.media.intent.miniplayer = false));
-    this.window = await (window as any).documentPictureInPicture.requestWindow(this.config.floating).catch((err: any) => ((this.media.status.shapeShifting = false), this.ctlr.gesture("pictureInPicture", "enterPip", err), null));
+    this.window = await (window as any).documentPictureInPicture.requestWindow(this.config.floating).catch((err: any) => ((this.media.status.shapeShifting = false), this.ctlr.gesture("pictureInPicture", "enterPip", (this.fallback = !isGestureErr(err) && this.media.type === "video" && supportsPictureInPicture()) ? null : err), null));
     if (!this.window) return;
     this.window.document.documentElement.style.cssText = `height:100%; background:url(${this.media.settings.metadata.profile}) center / 32px no-repeat, url(${this.media.state.poster}) center / ${this.settings.css.bgObjectFit} no-repeat, black;`;
     await breath(this.window); // rendering style to keep UI visible during heavy lifting
