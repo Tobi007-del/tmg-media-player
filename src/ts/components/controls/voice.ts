@@ -20,7 +20,7 @@ export class VoiceButton extends BaseComponent<VoiceConfig, ComponentState, HTML
     // Ctlr Config Listeners
     this.ctlr.config.on("settings.voice.active.value", () => (this.syncUI(), this.syncARIA()), { init: true, signal: this.signal });
     this.ctlr.config.on("settings.voice.muted", this.syncUI, { signal: this.signal });
-    for (const k of ["voiceWake", "voiceSleep", "voiceQuit"] as const) for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.${k}`, this.syncARIA, { signal: this.signal });
+    for (const k of ["voiceWake", "voiceSleep", "voiceQuit"] as const) for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.${k}`, this.syncARIA, { dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {

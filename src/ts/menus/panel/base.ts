@@ -37,12 +37,12 @@ export abstract class BaseMenuPanel<Config = any> extends Controllable<Config> {
   }
 
   protected focusFirst(selector = FOCUS_SELECTOR): void {
-    const onTimeout = () => {
+    const focus = () => {
       if (!this.isActive) return;
       const active = this.element.querySelector<HTMLElement>(".tmg-media-smenu-option-active");
       (active || this.element.querySelector<HTMLElement>(selector))?.focus({ preventScroll: true }), !active && (this.content.scrollTop = 0);
     };
-    setTimeout(onTimeout, 50, this.signal);
+    setTimeout(focus, 50, this.signal);
   }
 
   public get isActive(): boolean {

@@ -18,7 +18,8 @@ export class OverlayPlug extends BasePlug<OverlayConfig, OverlayState> {
 
   public override wire(): void {
     // Ctlr Media Listeners
-    for (const p of ["state.paused", "status.rewindRate"] as const) this.media.on(p, () => this[!this.playing ? "show" : "delay"](), { signal: this.signal });
+    const sync = () => this[!this.playing ? "show" : "delay"]();
+    for (const p of ["state.paused", "status.rewindRate"] as const) this.media.on(p, sync, { dedupe: true, signal: this.signal });
     for (const p of this.whitelist) p in this.media.state && this.media.on(`state.${p}` as any, ({ value }) => this[value ? "show" : "delay"](), { signal: this.signal });
     this.media.on("state.locked", ({ value }) => (value ? this.hide("force") : this.show()), { init: this.ctlr.flags.wired, signal: this.signal });
     // ---- Config --------

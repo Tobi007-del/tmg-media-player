@@ -21,7 +21,7 @@ export class MetadataPlug extends BasePlug<MetadataConfig> {
     this.media.on("settings.metadata.links.title", this.handleMetadataLinksSetting, { init: this.ctlr.flags.wired, signal: this.signal });
     this.media.on("settings.metadata.links.artist", this.handleMetadataLinksSetting, { init: this.ctlr.flags.wired, signal: this.signal });
     this.media.on("settings.metadata.links.profile", this.handleMetadataLinksSetting, { init: this.ctlr.flags.wired, signal: this.signal });
-    this.media.on("settings.metadata", () => !this.media.state.paused && this.syncSession(), { init: this.ctlr.flags.wired, signal: this.signal });
+    this.media.on("settings.metadata", () => !this.media.state.paused && this.syncSession(), { init: this.ctlr.flags.wired, dedupe: true, signal: this.signal });
     // Post Wiring
     super.wire();
   }

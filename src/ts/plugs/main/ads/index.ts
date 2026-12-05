@@ -56,7 +56,7 @@ export class AdsPlug extends BasePlug<AdsConfig, AdsState> {
     this.media.on("status.ended", ({ value }) => value && !this.media.status.ads && this.loader?.contentComplete(), { signal: this.signal });
     this.media.on("status.ads", this.handleAdsStatus, { signal: this.signal });
     // ---- State --------
-    for (const k of ["width", "height"] as const) this.ctlr.state.on(`dimensions.container.${k}`, ({ target: { object } }) => this.manager?.resize(object.width, object.height), { signal: this.signal });
+    for (const k of ["width", "height"] as const) this.ctlr.state.on(`dimensions.container.${k}`, this.handleResize, { dedupe: true, signal: this.signal });
     // ---- Config --------
     this.ctlr.config.on("ads.rolls", this.handleRolls, { depth: 2, init: true, signal: this.signal }); // [n].played
     // Post Wiring
@@ -69,6 +69,10 @@ export class AdsPlug extends BasePlug<AdsConfig, AdsState> {
     if (tl) value ? ((this.prevReadonly = tl.config.readonly), (tl.config.readonly = true)) : (tl.config.readonly = this.prevReadonly);
   }
   private prevReadonly = false;
+
+  protected handleResize({ target: { object } }: REvent<CtlrState, "dimensions.container.width" | "dimensions.container.height">): void {
+    this.manager?.resize(object.width, object.height);
+  }
 
   protected handleRolls(e?: REvent<CtlrConfig, "ads.rolls", 2>): void {
     e && (e.path === "ads.rolls" || !isNaN(e.target.key as any)) && this.syncFeatures();

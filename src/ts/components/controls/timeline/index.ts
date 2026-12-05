@@ -58,17 +58,18 @@ export class Timeline extends RangeInput<TimelineConfig> {
   public override wire(): void {
     super.wire();
     // Event Listeners
-    this.media.pseudoElement.addEventListener("timeupdate", this.syncCanvases, { signal: this.signal });
+    for (const ev of ["loadeddata", "seeked"]) this.media.pseudoElement.addEventListener(ev, this.syncCanvases, { signal: this.signal });
     // State Listeners
     this.state.on("scrubbing", this.handleScrubbing, { signal: this.signal });
     this.state.on("previewing", ({ value }) => (value ? (this.clearCanvases(), this.media.container.classList.add("tmg-media-previewing")) : setTimeout(() => this.media.container.classList.remove("tmg-media-previewing"), 0, this.signal)), { signal: this.signal });
     this.state.on("cancelScrub", ({ value }) => this.ctlr.plug("settings.notifiers")?.comp("cancelScrubNotifier")?.[value ? "active" : "inactive"](), { signal: this.signal });
     // Config --------
     this.config.on("previewValue", this.syncPreviewText, { init: true, signal: this.signal });
-    this.config.on("previews", this.syncPreviews, { init: true, signal: this.signal });
+    this.config.on("previews", this.syncPreviews, { init: true, dedupe: true, signal: this.signal });
     this.config.on("autopause", ({ value }) => [this.thumbnailCanvas, this.thumbnailImg].forEach((el) => el.classList.toggle("tmg-media-control-hidden", !value)), { init: true, signal: this.signal });
     this.config.on("compact", ({ value }) => this.el.classList.toggle("tmg-media-control-compact", value), { init: true, signal: this.signal });
-    for (const p of ["bufferMarks", "playedMarks", "advertMarks"] as const) this.config.on(p, () => this.syncMarks(), { signal: this.signal });
+    const syncMarks = () => this.syncMarks();
+    for (const p of ["bufferMarks", "playedMarks", "advertMarks"] as const) this.config.on(p, syncMarks, { dedupe: true, signal: this.signal });
     // Ctlr Media Listeners
     this.media.on("tech", this.syncPreviews, { signal: this.signal });
     this.media.on("state.src", () => this.clearCanvases(true), { signal: this.signal });
@@ -84,9 +85,9 @@ export class Timeline extends RangeInput<TimelineConfig> {
     this.media.on("status.canSeekLive", ({ value }) => (this.config.readonly = !value && !!this.media.status.isLive), { init: this.ctlr.flags.wired, signal: this.signal });
     this.media.on("settings.metadata.chapterInfo", (e) => (e.currentTarget.value.length < 2 ? (this.config.divs = []) : this.ctlr.when("duration", e, this.syncChapters, this.signal)), { init: this.ctlr.flags.wired, signal: this.signal });
     // ---- State --------
-    for (const k of ["width", "height"] as const) this.ctlr.state.on(`dimensions.object.${k}`, ({ value }) => (this.thumbnailCanvas[k] = value), { init: true, signal: this.signal });
+    for (const k of ["width", "height"] as const) this.ctlr.state.on(`dimensions.object.${k}`, ({ value }) => ((this.thumbnailCanvas[k] = value), this.state.scrubbing && this.ctlr.state.stall(this.syncCanvases)), { init: true, signal: this.signal });
     // ---- Config --------
-    for (const k of ["format", "mode"] as const) this.ctlr.config.on(`settings.time.${k}`, this.syncPreviewText, { init: k === "mode", signal: this.signal });
+    for (const k of ["format", "mode"] as const) this.ctlr.config.on(`settings.time.${k}`, this.syncPreviewText, { init: k === "mode", dedupe: true, signal: this.signal });
   }
   protected override scrub(value: number, bypass?: boolean): boolean {
     return super.scrub(value, bypass) ? (!bypass && (this.media.intent.currentTime = safeNum(getTime(this.media, this.config.value / 100))), true) : false;
@@ -156,9 +157,8 @@ export class Timeline extends RangeInput<TimelineConfig> {
   public syncPreviews(): void {
     const value = this.config.previews === true ? {} : this.config.previews,
       manual = value && value.address && (value.spf || (value.cols && value.rows)),
-      type = manual ? (value.cols && value.rows ? "sprite" : "image") : value ? "canvas" : "none";
+      type = (this.media.container.dataset.previewType = manual ? (value.cols && value.rows ? "sprite" : "image") : value ? "canvas" : "none");
     this.media.container.classList.toggle("tmg-media-no-previews", !value || ((this.media.type === "audio" || !this.ctlr.isNativeTech) && type === "canvas"));
-    this.media.container.dataset.previewType = type;
     if (type === "sprite" && value && value.address) this.settings.css.currentPreviewUrl = this.settings.css.currentThumbnailUrl = `url(${value.address})`;
     else if (type !== "none") this.settings.css.currentPreviewPosition = this.settings.css.currentThumbnailPosition = "center";
   }
@@ -166,17 +166,14 @@ export class Timeline extends RangeInput<TimelineConfig> {
     this.previewContainer.dataset.previewText = `${this.plug?.toTimeText(getTime(this.media, this.config.previewValue / 100), true) || ""}  ${this.getValueChunk(this.config.previewValue)?.label || ""}`.trim();
   }
   public syncCanvases(): void {
-    if (!this.previewCtx || !this.thumbnailCtx || !this.media.status.loadedData || this.ctlr.state.frameReadyPromise || this.media.pseudoElement.readyState < 1) return;
-    this.ctlr.throttle(
-      "canvasPreviewSync",
-      () => {
-        this.previewCanvas.width = this.previewCanvas.clientWidth || this.previewCanvas.width;
-        this.previewCanvas.height = this.previewCanvas.clientHeight || this.previewCanvas.height;
-        if (!this.config.compact) this.previewCtx!.drawImage(this.media.pseudoElement as HTMLVideoElement, 0, 0, this.previewCanvas.width, this.previewCanvas.height);
-        if (this.state.scrubbing && this.config.autopause) this.thumbnailCtx!.drawImage(this.media.pseudoElement as HTMLVideoElement, 0, 0, this.thumbnailCanvas.width, this.thumbnailCanvas.height);
-      },
-      33
-    );
+    if (!this.previewCtx || !this.thumbnailCtx || !this.media.status.loadedData || this.ctlr.state.frameReadyPromise || this.media.pseudoElement.readyState < 2) return;
+    const sync = () => {
+      this.previewCanvas.width = this.previewCanvas.clientWidth || this.previewCanvas.width;
+      this.previewCanvas.height = this.previewCanvas.clientHeight || this.previewCanvas.height;
+      if (!this.config.compact) this.previewCtx!.drawImage(this.media.pseudoElement as HTMLVideoElement, 0, 0, this.previewCanvas.width, this.previewCanvas.height);
+      if (this.state.scrubbing && this.config.autopause) this.thumbnailCtx!.drawImage(this.media.pseudoElement as HTMLVideoElement, 0, 0, this.thumbnailCanvas.width, this.thumbnailCanvas.height);
+    };
+    this.ctlr.throttle("canvasPreviewSync", sync, 33);
   }
   public clearCanvases(bool = this.media.container.dataset.previewType === "canvas" && this.media.pseudoElement.readyState < 1): void {
     if (bool) this.ctlr.setCanvasFallback(this.previewCanvas, this.previewCtx), this.ctlr.setCanvasFallback(this.thumbnailCanvas, this.thumbnailCtx);

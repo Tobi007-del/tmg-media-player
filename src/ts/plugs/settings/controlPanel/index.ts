@@ -54,9 +54,9 @@ export class ControlPanelPlug extends BasePlug<ControlPanelConfig> {
     // DOM! -> Ctlr Config Setters
     silence(() => this.ctlr.config.set("settings.controlPanel.bottom", (v) => parsePanelBottomObj(v), { init: true, signal: this.signal })); // silent init
     // DOM! -> Ctlr Config Listeners
-    this.ctlr.config.on("settings.controlPanel.top", this.handleTop, { init: true, signal: this.signal });
-    this.ctlr.config.on("settings.controlPanel.center", this.handleCenter, { init: true, signal: this.signal });
-    this.ctlr.config.on("settings.controlPanel.bottom", this.handleBottom, { init: true, signal: this.signal });
+    this.ctlr.config.on("settings.controlPanel.top", this.handleTop, { init: true, dedupe: true, signal: this.signal });
+    this.ctlr.config.on("settings.controlPanel.center", this.handleCenter, { init: true, dedupe: true, signal: this.signal });
+    this.ctlr.config.on("settings.controlPanel.bottom", this.handleBottom, { init: true, dedupe: true, signal: this.signal });
     this.ctlr.config.on("settings.controlPanel.buffer.value", this.handleBuffer, { init: true, signal: this.signal });
     // Utility Injection
     this.draggable?.mount?.();

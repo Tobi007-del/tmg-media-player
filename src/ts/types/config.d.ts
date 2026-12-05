@@ -19,7 +19,6 @@ export interface CtlrConfig {
   devMode: boolean;
   disabled: boolean;
   courtesy: string; // media player courtesy, e.g. YouTube, Vimeo, etc.
-  cloneOnDetach: boolean; // detach issues, e.g src reset → freezing, etc.
   plugBlacklist: "*" | Array<keyof PlugRegistryMap>; // for non-core plugs
 } // Use Deep Partial Util where applicable
 

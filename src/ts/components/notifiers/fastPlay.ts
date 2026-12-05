@@ -18,8 +18,8 @@ export class FastPlayNotifier extends BaseNotifier<undefined, ComponentState, HT
     // State Listeners
     this.state.on("active", this.handleTimeState, { signal: this.signal });
     // Ctlr Media Listeners
-    for (const k of ["state", "intent"] as const) this.media.on(`${k}.currentTime`, this.handleTimeState, { signal: this.signal });
-    for (const p of ["state.playbackRate", "status.rewindRate"] as const) this.media.on(p, this.handleRateState, { init: p === "state.playbackRate" && this.ctlr.flags.wired, signal: this.signal });
+    for (const k of ["state", "intent"] as const) this.media.on(`${k}.currentTime`, this.handleTimeState, { dedupe: true, signal: this.signal });
+    for (const p of ["state.playbackRate", "status.rewindRate"] as const) this.media.on(p, this.handleRateState, { init: p === "state.playbackRate" && this.ctlr.flags.wired, dedupe: true, signal: this.signal });
   }
 
   protected handleRateState(): void {

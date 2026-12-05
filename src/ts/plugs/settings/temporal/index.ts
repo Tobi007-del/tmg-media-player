@@ -45,8 +45,8 @@ export class TemporalPlug extends BasePlug<TemporalConfig> {
     // ----------- Listeners
     for (const p of this.docklist) this.media.on(p as any, ({ value }) => this.redock(value), { signal: this.signal }); // if dev didn't hardcode
     // ---- Config --------
-    for (const p of ["temporal.consoles.disabled", "voice.active.value", "voice.ai.active"] as const) this.ctlr.config.on(`settings.${p}`, this.syncConsoles, { init: p === "voice.ai.active", signal: this.signal });
-    for (const k of ["main", "ai"] as const) this.ctlr.config.on(`settings.temporal.consoles.${k}`, ({ currentTarget: { value } }) => this.consoles[k] && fanout(this.consoles[k].config, value), { signal: this.signal });
+    for (const p of ["temporal.consoles.disabled", "voice.active.value", "voice.ai.active"] as const) this.ctlr.config.on(`settings.${p}`, this.syncConsoles, { init: p === "voice.ai.active", dedupe: true, signal: this.signal });
+    for (const k of ["main", "ai"] as const) this.ctlr.config.on(`settings.temporal.consoles.${k}`, ({ currentTarget: { value } }) => this.consoles[k] && fanout(this.consoles[k].config, value), { dedupe: true, signal: this.signal });
     this.ctlr.config.on("settings.temporal.persist", this.handlePersist, { init: true, signal: this.signal });
     this.ctlr.config.on("settings.css.brandColor", ({ value }) => Object.values(this.consoles).forEach((c) => c && (c.config.color = value as string)), { signal: this.signal });
     // Post Wiring

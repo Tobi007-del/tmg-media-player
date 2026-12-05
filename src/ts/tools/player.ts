@@ -45,7 +45,7 @@ export class Player {
     if (!(this.medium instanceof HTMLMediaElement)) return this.notice({ error: `Could not deploy custom controls on the '${(this.medium as HTMLElement).tagName}' element as it is not supported`, warning: "Only the 'VIDEO' and 'AUDIO' elements are currently supported" });
     this.medium[ATTR] = this.deployed = true;
     this.medium.classList.add(`tmg-${this.medium.tagName.toLowerCase()}`, "tmg-media", "tmg-host");
-    await Promise.allSettled([this.fetchConfig(), loadResource(window.TMG_MEDIA_CSS_SRC!), loadResource(window.T007_TOAST_JS_SRC!, "script"), loadResource(window.T007_INPUT_JS_SRC!, "script")]);
+    await Promise.allSettled([loadResource(window.T007_TOAST_JS_SRC!, "script"), loadResource(window.T007_INPUT_JS_SRC!, "script"), loadResource(window.T007_DIALOG_JS_SRC!, "script"), loadResource(window.TMG_MEDIA_CSS_SRC!), this.fetchConfig()]);
     controllers[controllers.indexOf(this.build.id as any)] = this.controller = new Controller(this.medium, this.build);
   }
 

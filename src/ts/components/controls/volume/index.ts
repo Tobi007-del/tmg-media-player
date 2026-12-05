@@ -48,7 +48,8 @@ export class VolumeControl extends BaseComponent<VolumeConfig, ComponentState> {
     // Config Listeners
     this.slider.config.on("value", this.delayActive, { signal: this.signal });
     // Ctlr Media Listeners
-    for (const k of ["volume", "muted"] as const) this.media.on(`state.${k}`, () => (this.syncUI(), this.syncARIA()), { init: k === "volume" && this.ctlr.flags.wired, signal: this.signal });
+    const sync = () => (this.syncUI(), this.syncARIA());
+    for (const k of ["volume", "muted"] as const) this.media.on(`state.${k}`, sync, { init: k === "volume" && this.ctlr.flags.wired, dedupe: true, signal: this.signal });
     // ---- Config --------
     this.ctlr.config.on("settings.keys.shortcuts.mute", this.syncARIA, { signal: this.signal });
   }

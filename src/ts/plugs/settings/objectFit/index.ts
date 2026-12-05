@@ -16,13 +16,13 @@ export class ObjectFitPlug extends BasePlug<ObjectFitConfig> {
     // Ctlr Media Watchers
     this.media.watch("tech", () => this.media.tech.polyfill("objectFit", this.ctlr.isNativeEl || this.media.tech.features.objectFit !== false), { init: true, signal: this.signal });
     this.media.watch("state.objectFit", this.onObjectFitState, { init: this.ctlr.flags.wired, signal: this.signal });
-    // --------- Listeners
-    this.media.on("intent.objectFit", this.handleObjectFitIntent, { capture: true, init: this.ctlr.flags.wired, initType: "set", signal: this.signal }); // #HIGHER-POWER: power arbitration
-    // ---- State ---------
+    for (const p of ["videoWidth", "videoHeight"] as const) this.media.watch(`status.${p}`, this.syncSizes, { signal: this.signal });
+    // ---- State --------
     for (const k of ["width", "height"] as const) this.ctlr.state.watch(`dimensions.container.${k}`, this.syncSizes, { init: k === "width", signal: this.signal });
-    // ---- Config --------
-    this.ctlr.config.watch("settings.css.objectFit", this.syncSizes, { signal: this.signal });
-    this.ctlr.config.watch("settings.css.objectPosition", this.syncSizes, { signal: this.signal });
+    // ---- Config -------
+    for (const k of ["Fit", "Position"] as const) this.ctlr.config.watch(`settings.css.object${k}`, this.syncSizes, { signal: this.signal });
+    // ---- Media Listeners
+    this.media.on("intent.objectFit", this.handleObjectFitIntent, { capture: true, init: this.ctlr.flags.wired, initType: "set", signal: this.signal }); // #HIGHER-POWER: power arbitration
     // Post Wiring
     this.ctlr.learn("objectFit", { fn: this.rotateFit, keyboard: { phase: "keydown" } }, this.signal), super.wire();
   }

@@ -43,7 +43,7 @@ export class PlaylistPlug extends BasePlug<PlaylistConfig, PlaylistState> {
     this.media.on("intent.currentItem", this.handleCurrentItemIntent, { capture: true, signal: this.signal });
     // ---- Config --------
     this.ctlr.config.on("playlist.allowOverride", this.syncFeatures, { signal: this.signal });
-    this.ctlr.config.on("playlist.content", this.handleContent, { init: true, signal: this.signal, depth: 1 });
+    this.ctlr.config.on("playlist.content", this.handleContent, { init: true, dedupe: true, signal: this.signal, depth: 1 });
     // Post Wiring
     this.ctlr.learn("previous", { fn: this.previous, keyboard: { phase: "keydown" } }, this.signal), this.ctlr.learn("next", { fn: this.next, keyboard: { phase: "keydown" } }, this.signal);
     super.wire();

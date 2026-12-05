@@ -78,7 +78,7 @@ class Boombox {
     this.store.on("audio.settings.moveMode", this.handleMoveMode, { init: true });
     this.store.on("audio.settings.vibe", this.handleVibe, { init: true });
     this.store.on("audio.settings.vibeDisabled", this.handleVibeDisabled, { init: true });
-    this.store.on("transform", this.handleTransform, { init: true });
+    this.store.on("transform", this.handleTransform, { init: true, dedupe: true });
     this.store.set("transform.x", this.setTransformX); // UI Guard: prevents out of bounds behaviour with respect to overflow
     this.store.set("transform.y", this.setTransformY); // UI Guard: ---------------------------------------------------------
     this.store.set("transform.z", (v) => tmg.utils.clamp(0.1, v, 2)); // UI Guard: We clamp it at 0.1 so it can never pass through the listener's head.

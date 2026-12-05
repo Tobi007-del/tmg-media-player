@@ -22,9 +22,9 @@ export class CaptionsButton extends BaseComponent<CaptionsConfig, ComponentState
     // Event Listeners
     addSafeClicks(this.el, this.handleClick, this.handleDblClick, { signal: this.signal });
     // Ctlr Media Listeners
-    for (const p of ["state.currentTextTrack", "status.textTracks", "state.textVisible", "state.secondaryTextTracks"] as const) this.media.on(p, this.syncUI, { init: this.ctlr.flags.wired, signal: this.signal });
+    for (const p of ["state.currentTextTrack", "status.textTracks", "state.textVisible", "state.secondaryTextTracks"] as const) this.media.on(p, this.syncUI, { init: this.ctlr.flags.wired, dedupe: true, signal: this.signal });
     // ---- Config --------
-    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.captions`, this.syncARIA, { init: p === "keys.shortcuts", signal: this.signal });
+    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.captions`, this.syncARIA, { init: p === "keys.shortcuts", dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {

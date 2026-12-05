@@ -31,11 +31,11 @@ export class TimeAndDurationButton extends BaseComponent<TimeAndDurationConfig, 
     // Ctlr Media Listeners
     this.media.on("state.currentTime", this.syncTime, { signal: this.signal });
     this.media.on("status.duration", this.syncDuration, { signal: this.signal });
-    for (const p of ["state.live", "status.isLive"] as const) this.media.on(p, this.syncARIA, { signal: this.signal });
+    for (const p of ["state.live", "status.isLive"] as const) this.media.on(p, this.syncARIA, { dedupe: true, signal: this.signal });
     // ---- Config --------
     this.ctlr.config.on("settings.time.mode", () => (this.syncTime(), this.syncARIA()), { init: true, signal: this.signal });
     this.ctlr.config.on("settings.time.format", () => (this.syncUI(), this.syncARIA()), { signal: this.signal });
-    for (const p of ["keys.shortcuts.timeMode", "voice.commands.timeMode", "keys.shortcuts.timeFormat", "voice.commands.timeFormat"] as const) this.ctlr.config.on(`settings.${p}`, this.syncARIA, { signal: this.signal });
+    for (const p of ["keys.shortcuts.timeMode", "voice.commands.timeMode", "keys.shortcuts.timeFormat", "voice.commands.timeFormat"] as const) this.ctlr.config.on(`settings.${p}`, this.syncARIA, { dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {

@@ -21,7 +21,7 @@ export class CastButton extends BaseComponent<CastConfig, ComponentState, HTMLBu
     // Ctlr Media Listeners
     this.media.on("state.cast", this.syncARIA, { signal: this.signal });
     // ---- Config --------
-    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.cast`, this.syncARIA, { init: p === "keys.shortcuts", signal: this.signal });
+    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.cast`, this.syncARIA, { init: p === "keys.shortcuts", dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {

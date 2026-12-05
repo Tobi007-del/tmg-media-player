@@ -47,11 +47,12 @@ export class PanelMenuPin extends BasePin<PanelPlug, PanelMenuConfig> {
 
   public override wire(): void {
     // Ctlr Media Listeners
-    this.media.on("features", () => this.isOpen && this.syncUI(), { signal: this.signal });
+    const sync = () => this.isOpen && this.syncUI();
+    this.media.on("features", sync, { dedupe: true, signal: this.signal });
     this.media.on("status.floating", () => this.isOpen && (syncOutsideClick(this.element), syncFocusTrap(this.element)), { signal: this.signal });
     // ---- State --------
-    for (const k of ["width", "height"] as const) this.ctlr.state.on(`dimensions.container.${k}`, () => this.isOpen && this.syncUI(), { signal: this.signal });
-    this.ctlr.config.on("settings.panel.menu.blacklist", () => this.isOpen && this.syncUI(), { signal: this.signal });
+    for (const k of ["width", "height"] as const) this.ctlr.state.on(`dimensions.container.${k}`, sync, { dedupe: true, signal: this.signal });
+    this.ctlr.config.on("settings.panel.menu.blacklist", sync, { dedupe: true, signal: this.signal });
     // Event Listeners
     this.element.addEventListener("keydown", this.handleKeyDown, { signal: this.signal });
     // Utility Injection
@@ -160,8 +161,9 @@ export class PanelMenuPin extends BasePin<PanelPlug, PanelMenuConfig> {
   private mergeItem(item: SettingsMenuItem): SettingsMenuItem {
     const prev = this.getItem(item.id);
     if (!prev && isObj<MenuHiddenObj>(item.hidden)) {
-      if (item.hidden.configPaths) for (const path of item.hidden.configPaths) this.ctlr.config.on(path, () => this.isOpen && this.syncMain(), { signal: this.signal });
-      if (item.hidden.mediaPaths) for (const path of item.hidden.mediaPaths) this.media.on(path, () => this.isOpen && this.syncMain(), { signal: this.signal });
+      const sync = () => this.isOpen && this.syncMain();
+      if (item.hidden.configPaths) for (const path of item.hidden.configPaths) this.ctlr.config.on(path, sync, { dedupe: true, signal: this.signal });
+      if (item.hidden.mediaPaths) for (const path of item.hidden.mediaPaths) this.media.on(path, sync, { dedupe: true, signal: this.signal });
     } else if (prev) {
       for (const subItem of item.items ?? []) {
         const exSub = (prev.items ??= []).find((i) => i.id === subItem.id);

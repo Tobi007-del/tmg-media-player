@@ -82,7 +82,6 @@ export interface CtlrConfig {
   devMode: boolean;
   disabled: boolean;
   courtesy: string;
-  cloneOnDetach: boolean;
   plugBlacklist: any;
 }
 

@@ -23,7 +23,7 @@ export class CastPlaceholder extends BaseComponent<CastPlaceholderConfig, Compon
     // Event Listeners
     this.iconBtn.addEventListener("click", this.handleClick, { signal: this.signal });
     // Ctlr Config Listeners
-    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.cast`, this.syncARIA, { init: p === "keys.shortcuts", signal: this.signal });
+    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.cast`, this.syncARIA, { init: p === "keys.shortcuts", dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {

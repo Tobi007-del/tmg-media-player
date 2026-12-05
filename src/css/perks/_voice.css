@@ -120,7 +120,7 @@
   animation: tmg-shimmer var(--tmg-media-buffer-animation-time) linear infinite;
 }
 /* Pulsating Effect */
-.t007-toast[id^="tmg-media-voice-router-"]::after {
+.tmg-media-container .t007-toast[id^="tmg-media-voice-router-"]::after {
   content: "";
   position: absolute;
   top: 65%;

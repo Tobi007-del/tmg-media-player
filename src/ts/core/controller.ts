@@ -10,7 +10,7 @@ import { setTimeout, throttle, cancelTimeout, cancelRAFLoop, RAFLoop, mockAsync,
 import { getSizeTier, getWindow, isGestureErr } from "@utils/dom";
 import { createEl, observeIntersection, observeResize } from "@utils/dom";
 import { collator, capitalize, uncamelize } from "@utils/str";
-import { cloneMedia, getMediaReport, isFeatured, isSameSources } from "@utils/media";
+import { getMediaReport, isFeatured, isSameSources } from "@utils/media";
 import { type Volatile, reactive, type Reactive, inert, intent, volatile, NOOP, NIL } from "sia-reactor";
 import { fanout, deepClone, getPath, getPaths, isLeafPath, matchPaths, mergeObjs, nuke, setPath, isObj, mirror } from "sia-reactor/utils";
 import type { PlugRegistryMap, ControllerDOMMap } from "@defs/registries";
@@ -237,7 +237,7 @@ export class Controller {
     this.mutating = true; // destruction will mutate, raise flag
     this.setReadyState(-1), this.ac.abort("[TMG Controller] Instance annihilation"), this.cancelRAFLoops();
     this.media.tech.destroy(), this.disconnectPlugs();
-    const el = this.config.cloneOnDetach ? cloneMedia(this.media.element) : this.media.element;
+    const el = this.media.element;
     this.state.destroy(), this.config.destroy(), this.media.destroy();
     return nuke(this), el;
   }

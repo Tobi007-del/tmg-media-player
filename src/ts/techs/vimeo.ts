@@ -59,7 +59,7 @@ export class VimeoTech extends BaseTech<HTMLIFrameElement> {
       this.el.src = `https://player.vimeo.com/video/${id}?${new URLSearchParams({ autoplay: +(truth.autoplay || !truth.paused), controls: +truth.controls, loop: +truth.loop, muted: +truth.muted, playsinline: +truth.playsInline, dnt: truth.crossOrigin === "use-credentials" ? 0 : 1, transparent: 1, pip: 1, h } as any).toString()}`; // Do Not Track = Privacy Mode
       (this.el as any).tmgPlayer = this.config.element.tmgPlayer; // ref is maintained
       this.host = new (window as any).Vimeo.Player(this.el, { url }) as Player;
-      for (const e of VIMEO_EVENTS) this.host.on(e, (data) => this.handleHostStateChange(e, data)); // EXHAUSTIVE EVENT ROUTING: Mapping every documented Vimeo event
+      for (const ev of VIMEO_EVENTS) this.host.on(ev, (data) => this.handleHostStateChange(ev, data)); // EXHAUSTIVE EVENT ROUTING: Mapping every documented Vimeo event
       await this.host.ready(), (this.config.status.hostReady = true);
       this.setInitInfo();
     } catch (err: any) {

@@ -15,7 +15,7 @@ export class KeysPlug extends BasePlug<KeysConfig> {
     // ---- State --------
     this.ctlr.state.on("mediaIntersecting", this.syncListeners, { signal: this.signal });
     // ---- Config --------
-    for (const p of ["disabled", "settings.keys.disabled"] as const) this.ctlr.config.on(p, this.syncListeners, { signal: this.signal });
+    for (const p of ["disabled", "settings.keys.disabled"] as const) this.ctlr.config.on(p, this.syncListeners, { dedupe: true, signal: this.signal });
     // Post Wiring
     this.ctlr.flags.wired ? this.syncListeners() : this.ctlr.state.wonce("readyState", this.syncListeners, { signal: this.signal }); // #HEAVY: waits for !light
     this.ctlr.learn("playPause", { fn: this.handlePlayPause, keyboard: { phase: "keydown" } }, this.signal);

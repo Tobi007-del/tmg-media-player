@@ -19,7 +19,7 @@ export class ModesTheaterPin extends BasePin<ModesPlug, ModesTheaterConfig> {
     this.ctlr.config.watch("settings.modes.theater.disabled", this.syncFeatures, { signal: this.signal });
     // ---- Media Listeners
     this.media.on("intent.theater", this.handleTheaterIntent, { capture: true, init: this.ctlr.flags.wired, initType: "set", signal: this.signal }); // #HIGHER-POWER: power arbitration
-    for (const p of ["state.miniplayer", "status.floating", "state.fullscreen"] as const) this.media.on(p, this.syncFeatures, { signal: this.signal });
+    for (const p of ["state.miniplayer", "status.floating", "state.fullscreen"] as const) this.media.on(p, this.syncFeatures, { dedupe: true, signal: this.signal });
   }
 
   protected handleTheaterIntent(e: REvent<CtlrMedia, "intent.theater">): void {

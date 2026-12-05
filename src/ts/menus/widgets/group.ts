@@ -19,8 +19,8 @@ export class GroupWidget extends BaseWidget<unknown, GroupMenuItem> {
     super.onSetup();
     for (const sub of this.config.items ?? [])
       if (isObj<MenuHiddenObj>(sub.hidden)) {
-        if (sub.hidden.configPaths) for (const p of sub.hidden.configPaths) this.ctlr.config.on(p as any, this.syncUI, { signal: this.signal });
-        if (sub.hidden.mediaPaths) for (const p of sub.hidden.mediaPaths) this.media.on(p as any, this.syncUI, { signal: this.signal });
+        if (sub.hidden.configPaths) for (const p of sub.hidden.configPaths) this.ctlr.config.on(p as any, this.syncUI, { dedupe: true, signal: this.signal });
+        if (sub.hidden.mediaPaths) for (const p of sub.hidden.mediaPaths) this.media.on(p as any, this.syncUI, { dedupe: true, signal: this.signal });
       }
   }
 

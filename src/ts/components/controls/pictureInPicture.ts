@@ -20,14 +20,14 @@ export class PictureInPictureButton extends BaseComponent<PictureInPictureConfig
   public override wire(): void {
     // Features Gating
     this.media.on("features.pictureInPicture", this.gate, { init: true, signal: this.signal });
-    this.media.on("features.floating", this.syncUI, { init: true, signal: this.signal });
+    this.media.on("features.floating", this.syncUI, { init: true, dedupe: true, signal: this.signal });
     // Event Listeners
     this.el.addEventListener("click", this.handleClick, { signal: this.signal });
     // Ctlr Media Listeners
-    this.media.on("status.loadedMetadata", this.syncUI, { signal: this.signal });
+    this.media.on("status.loadedMetadata", this.syncUI, { dedupe: true, signal: this.signal });
     this.media.on("state.pictureInPicture", () => (this.syncUI(), this.syncARIA()), { init: this.ctlr.flags.wired, signal: this.signal });
     // ---- Config --------
-    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.pictureInPicture`, this.syncARIA, { init: p === "keys.shortcuts", signal: this.signal });
+    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.pictureInPicture`, this.syncARIA, { init: p === "keys.shortcuts", dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {

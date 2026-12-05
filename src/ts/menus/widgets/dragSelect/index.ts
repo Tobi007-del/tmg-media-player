@@ -29,7 +29,7 @@ export class DragSelectWidget<T = unknown> extends BaseWidget<T, DragSelectMenuI
           canDelete = resolveVal(this.config.canDelete, this.config) ?? !!this.config.onDelete;
         if (dragHandle) dragHandle.style.display = canReorder ? "" : "none";
         if (editBtn) {
-          editBtn.style.display = canEdit ? "" : "none";
+          editBtn.style.display = (editBtn.inert = !canEdit) ? "none" : "";
           const onClick = (e: MouseEvent) => {
             e.stopPropagation();
             const i = (resolveVal(this.config.options, this.config) ?? []).findIndex((o) => parseUIOpt(o).value === li.optVal);
@@ -38,7 +38,7 @@ export class DragSelectWidget<T = unknown> extends BaseWidget<T, DragSelectMenuI
           editBtn.addEventListener("click", onClick, { signal: this.signal }), li.append(editBtn);
         }
         if (deleteBtn) {
-          deleteBtn.style.display = canDelete ? "" : "none";
+          deleteBtn.style.display = (deleteBtn.inert = !canDelete) ? "none" : "";
           const onClick = (e: MouseEvent) => {
             e.stopPropagation();
             const i = (resolveVal(this.config.options, this.config) ?? []).findIndex((o) => parseUIOpt(o).value === li.optVal);
@@ -93,8 +93,8 @@ export class DragSelectWidget<T = unknown> extends BaseWidget<T, DragSelectMenuI
           editBtn = node.querySelector<HTMLElement>(".tmg-media-smenu-edit-btn"),
           deleteBtn = node.querySelector<HTMLElement>(".tmg-media-smenu-delete-btn");
         if (dragHandle) dragHandle.style.display = resolveVal(this.config.canReorder, this.config) ?? !!this.config.onReorder ? "" : "none";
-        if (editBtn) editBtn.style.display = resolveVal(this.config.canEdit, this.config) ?? !!this.config.onEdit ? "" : "none";
-        if (deleteBtn) deleteBtn.style.display = resolveVal(this.config.canDelete, this.config) ?? !!this.config.onDelete ? "" : "none";
+        if (editBtn) editBtn.style.display = (editBtn.inert = !(resolveVal(this.config.canEdit, this.config) ?? !!this.config.onEdit)) ? "none" : "";
+        if (deleteBtn) deleteBtn.style.display = (deleteBtn.inert = !(resolveVal(this.config.canDelete, this.config) ?? !!this.config.onDelete)) ? "none" : "";
         node.ariaSelected = String(opt.display === this.currentValue || (node.optVal as any) == this.currentValue);
       },
       destroyNode: destroySelectOption,

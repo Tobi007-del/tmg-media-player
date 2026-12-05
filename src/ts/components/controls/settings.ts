@@ -25,9 +25,9 @@ export class SettingsButton extends BaseComponent<SettingsConfig, ComponentState
     // Event Listeners
     addSafeClicks(this.element, this.handleClick, this.handleDblClick, { signal: this.signal });
     // Ctlr Media Listeners
-    for (const p of ["state.currentLevel", "state.autoLevel", "status.levels", "status.loadedMetadata"] as const) this.media.on(p, this.syncBadge, { init: p === "status.levels", signal: this.signal });
+    for (const p of ["state.currentLevel", "state.autoLevel", "status.levels", "status.loadedMetadata"] as const) this.media.on(p, this.syncBadge, { init: p === "status.levels", dedupe: true, signal: this.signal });
     // ---- Config --------
-    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.settings`, this.syncARIA, { init: p === "keys.shortcuts", signal: this.signal });
+    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.settings`, this.syncARIA, { init: p === "keys.shortcuts", dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {

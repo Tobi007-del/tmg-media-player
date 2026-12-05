@@ -1,3 +1,5 @@
+import { ARROW_NAV_DEFAULT_CONFIG } from "@t007/utils/hooks/vanilla";
+
 export const TIPS_HTML = `
 <div>
   <div style="text-align: center; margin-bottom: 25px;">
@@ -42,4 +44,4 @@ export const TIPS_HTML = `
   </div>
 `;
 
-export const FOCUS_SELECTOR = ":is([tabindex='0'], button, input:not([type='checkbox'], [type='radio'])):not(.tmg-media-smenu-back-btn, .tmg-media-range-container)";
+export const FOCUS_SELECTOR = `:is([tabindex='0'], button, input:not([type='checkbox'], [type='radio'])):not(.tmg-media-smenu-back-btn, .tmg-media-range-container, ${ARROW_NAV_DEFAULT_CONFIG.disabledSelector})`;

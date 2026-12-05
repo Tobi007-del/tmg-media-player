@@ -11,7 +11,6 @@ export interface CtlrConfig {
   devMode: boolean;
   disabled: boolean;
   courtesy: string;
-  cloneOnDetach: boolean;
   plugBlacklist: any;
 }
 
@@ -257,6 +256,7 @@ export type InputMenuItem = BaseMenuItem<string | number | undefined> &
     min?: MaybeFn<string | number>;
     max?: MaybeFn<string | number>;
     inputs?: SettingsMenuInput[];
+    resets?: () => Record<string, string | number | undefined>;
     closeOnSelect?: boolean;
     onChange?(value: any): any;
   };
@@ -275,6 +275,7 @@ export interface SettingsMenuLimitItem {
 export interface LimitsMenuItem extends BaseMenuItem<Record<string, any>> {
   widget: "limits";
   limits: MaybeFn<SettingsMenuLimitItem[]>;
+  resets?: () => Record<string, string | number | null | undefined>;
   closeOnSelect?: boolean;
   onChange?(value: Record<string, any>): any;
 }
@@ -742,7 +743,7 @@ export interface PlaybackRateConfig extends OptRange {
 
 export interface PosterConfig {
   eager: boolean;
-  autoCaptureFrame: boolean;
+  autoCapture: boolean;
 }
 
 export interface PosterState {
@@ -757,7 +758,11 @@ export interface SleepTimerConfig {
 
 export interface TemporalConfig {
   module: ReactorTemporalConfig<any>;
-  console: TemporalConsoleConfig & { disabled: boolean };
+  consoles: {
+    disabled: boolean;
+    main: TemporalConsoleConfig;
+    ai: TemporalConsoleConfig;
+  };
   persist: boolean;
 }
 

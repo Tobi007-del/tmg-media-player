@@ -64,7 +64,7 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
     this.ctlr.config.on("settings.voice.active.value", this.handleActive, { signal: this.signal });
     this.ctlr.config.on("settings.voice.muted", ({ value }) => (value && this.recognition?.abort(), this.start(), this.media.container.classList.toggle("tmg-media-voice-muted", value)), { init: true, signal: this.signal });
     this.ctlr.config.on("settings.voice.ai.feedback.volume", ({ value, oldValue }) => (!value || !oldValue) && this.config.ai.active && this.start(), { signal: this.signal });
-    for (const p of ["settings.voice.routing.requireSubmit.value", "devMode"] as const) this.ctlr.config.on(p, this.predict, { signal: this.signal });
+    for (const p of ["settings.voice.routing.requireSubmit.value", "devMode"] as const) this.ctlr.config.on(p, this.predict, { dedupe: true, signal: this.signal });
     this.ctlr.config.on("settings.voice.commands.voiceWake", ({ value }) => !this.state.routing && (value.length ? this.start() : (this.config.active.value = false)), { signal: this.signal });
     this.ctlr.config.on("settings.voice.toasts.behavior.value", () => (autoClose(), this.start()), { signal: this.signal });
     this.ctlr.config.on("settings.voice.toasts.quoter", ({ type, value, target: { key } }) => this.view?.update(this.TIDS.QUOTER, type !== "update" ? value : ({ [key]: value } as any)), { signal: this.signal });

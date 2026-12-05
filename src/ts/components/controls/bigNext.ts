@@ -23,8 +23,8 @@ export class BigNextButton extends BaseComponent<BigNextConfig, ComponentState, 
     // Event Listeners
     this.el.addEventListener("click", this.handleClick, { signal: this.signal });
     // Ctlr Config Listeners
-    this.ctlr.config.on("playlist.content", this.syncUI, { signal: this.signal, init: true, depth: 1 });
-    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.next`, this.syncARIA, { init: p === "keys.shortcuts", signal: this.signal });
+    this.ctlr.config.on("playlist.content", this.syncUI, { init: true, dedupe: true, signal: this.signal, depth: 1 });
+    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.next`, this.syncARIA, { init: p === "keys.shortcuts", dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {

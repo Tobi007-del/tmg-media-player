@@ -46,7 +46,8 @@ export class BrightnessControl extends BaseComponent<BrightnessConfig, Component
     // Config Listeners
     this.slider.config.on("value", this.delayActive, { signal: this.signal });
     // ---- Media Listeners
-    for (const k of ["brightness", "dark"] as const) this.media.on(`state.${k}`, () => (this.syncUI(), this.syncARIA()), { init: k === "brightness" && this.ctlr.flags.wired, signal: this.signal });
+    const sync = () => (this.syncUI(), this.syncARIA());
+    for (const k of ["brightness", "dark"] as const) this.media.on(`state.${k}`, sync, { init: k === "brightness" && this.ctlr.flags.wired, dedupe: true, signal: this.signal });
     // ---- Config --------
     this.ctlr.config.on("settings.keys.shortcuts.dark", this.syncARIA, { signal: this.signal });
     // Features Gating

@@ -30,7 +30,7 @@ export class ModesMiniplayerPin extends BasePin<ModesPlug, ModesMiniplayerConfig
     this.ctlr.config.on("settings.modes.miniplayer.lockToWindow", ({ value }) => this.media.container.classList.toggle("tmg-media-miniplayer-lock-to-window", value), { init: true, signal: this.signal });
     // ---- Media Listeners
     this.media.on("intent.miniplayer", this.handleMiniplayerIntent, { capture: true, init: this.ctlr.flags.wired, initType: "set", signal: this.signal }); // #HIGHER-POWER: power arbitration
-    for (const k of ["paused", "fullscreen", "pictureInPicture"] as const) this.media.on(`state.${k}`, ({ value }) => !value && this.autoToggle(), { signal: this.signal });
+    for (const k of ["paused", "fullscreen", "pictureInPicture"] as const) this.media.on(`state.${k}`, this.autoToggle, { dedupe: true, signal: this.signal });
     // ---- State --------
     this.ctlr.state.on("parentIntersecting", () => this.ctlr.flags.wired && this.autoToggle(), { signal: this.signal }); // #HEAVY: waits for !light
     globalState.on("dimensions.window.width", () => !this.media.state.fullscreen && this.autoToggle(), { signal: this.signal });
@@ -67,7 +67,7 @@ export class ModesMiniplayerPin extends BasePin<ModesPlug, ModesMiniplayerConfig
     silence(() => (this.media.intent.paused = true)), this.exit();
   }
 
-  public autoToggle(bool?: boolean): void {
+  public autoToggle(bool?: unknown): void {
     const active = this.ctlr.isUIActive("miniplayer");
     if (!active && (bool === true || this.shouldEnter())) silence(() => (this.media.intent.miniplayer = true));
     else if (active && (bool === false || this.shouldExit())) silence(() => (this.media.intent.miniplayer = false));

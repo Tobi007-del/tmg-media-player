@@ -14,7 +14,7 @@ if ("undefined" !== typeof window) {
   window.TMG_CAST_API_SRC ??= "https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1";
   window.TMG_IMA_SDK_SRC ??= "https://imasdk.googleapis.com/js/sdkloader/ima3.js";
   window.TMG_MEDIA_ALT_IMG_SRC ??= "https://cdn.jsdelivr.net/npm/tmg-media-player@latest/dist/assets/icons/movie-tape.png";
-  init(), loadResource(window.TMG_MEDIA_CSS_SRC), loadResource(window.T007_TOAST_JS_SRC!, "script"), loadResource(window.T007_INPUT_JS_SRC!, "script"), loadResource(window.T007_DIALOG_JS_SRC!, "script");
+  init(), loadResource(window.T007_TOAST_JS_SRC!, "script"), loadResource(window.T007_INPUT_JS_SRC!, "script"), loadResource(window.T007_DIALOG_JS_SRC!, "script"), loadResource(window.TMG_MEDIA_CSS_SRC);
   console.log("%cTMG Media Player Available", "color: darkturquoise");
 } else {
   console.log("\x1b[38;2;139;69;19mTMG Media Player Unavailable\x1b[0m");

@@ -20,7 +20,8 @@ export class BigPlayPauseButton extends BaseComponent<BigPlayPauseConfig, Compon
     // Event Listeners
     this.el.addEventListener("click", this.handleClick, { signal: this.signal });
     // Ctlr Media Listeners
-    for (const p of ["state.paused", "status.ended"] as const) this.media.on(p, () => (this.syncUI(), this.syncARIA()), { init: p === "state.paused" && this.ctlr.flags.wired, signal: this.signal });
+    const sync = () => (this.syncUI(), this.syncARIA());
+    for (const p of ["state.paused", "status.ended"] as const) this.media.on(p, sync, { init: p === "state.paused" && this.ctlr.flags.wired, dedupe: true, signal: this.signal });
     // ---- Config --------
     this.ctlr.config.on("settings.keys.shortcuts.playPause", this.syncARIA, { signal: this.signal });
   }

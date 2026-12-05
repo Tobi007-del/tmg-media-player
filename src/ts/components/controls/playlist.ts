@@ -19,7 +19,7 @@ export class PlaylistButton extends BaseComponent<PlaylistConfig, ComponentState
     // Ctlr Media Listeners
     this.media.on("state.currentItem", this.syncUI, { signal: this.signal });
     // ---- Config --------
-    this.ctlr.config.on("playlist.content", this.syncUI, { init: true, signal: this.signal, depth: 1 });
+    this.ctlr.config.on("playlist.content", this.syncUI, { init: true, dedupe: true, signal: this.signal, depth: 1 });
     // Post Wiring
     this.syncARIA();
   }

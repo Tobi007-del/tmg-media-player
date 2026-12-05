@@ -1,5 +1,24 @@
 # tmg-media-player
 
+## 1.0.12
+
+### Patch Changes
+
+- Fixed video object-fit bounds and scrub thumbnails not matching the video's aspect ratio after dimensions load or change
+- Improved timeline preview canvas syncing to paint on decoded frames and repaint thumbnails on resize or object-fit changes
+- Fixed frame capture stalling when the internal preview element is already mid-seek
+- Fixed submenu keyboard focus and arrow navigation so hidden or disabled action buttons are properly skipped
+- Fixed persistence settings (`throttle` and `strict`) being reset to defaults on reload instead of keeping their hydrated values
+- Reduced redundant UI, control, and settings menu re-renders by deduplicating multi-path reactive updates per tick
+
+## 1.0.11
+
+### Patch Changes
+
+- Fixed voice router notification pulse styling and stylesheet load order so player notification overrides apply reliably
+- Reset the preview media element after clearing its source to prevent stale frames from lingering
+- Removed the deprecated `cloneOnDetach` config option
+
 ## 1.0.10
 
 ### Patch Changes

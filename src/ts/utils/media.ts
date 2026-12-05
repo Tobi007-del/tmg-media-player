@@ -181,26 +181,3 @@ export function setCurrentTrack(medium: HTMLMediaElement, type: TrackType = "Tex
   if (list && type !== "Video") for (let i = 0, len = list.length; i < len; i++) type === "Text" ? (list[i].mode = i === idx ? "showing" : flush ? "disabled" : "hidden") : (list[i].enabled = i === idx);
   else list?.[idx] && (list[idx].selected = true);
 }
-
-// Cloning
-export function cloneMedia<M extends HTMLMediaElement>(v: M): M {
-  const newV = v.cloneNode(true) as M;
-  newV.tmgPlayer = v.tmgPlayer;
-  v.parentElement?.replaceChild(newV, v);
-  if (v.srcObject) newV.srcObject = v.srcObject;
-  if (v.currentTime) newV.currentTime = v.currentTime;
-  if (v.playbackRate !== 1) newV.playbackRate = v.playbackRate;
-  if (v.defaultPlaybackRate !== 1) newV.defaultPlaybackRate = v.defaultPlaybackRate;
-  if (v.volume !== 1) newV.volume = v.volume;
-  if (v.muted) newV.muted = true;
-  if (v.defaultMuted) newV.defaultMuted = true;
-  if (v.autoplay) newV.autoplay = true;
-  if (v.loop) newV.loop = true;
-  if (v.controls) newV.controls = true;
-  if (v.crossOrigin) newV.crossOrigin = v.crossOrigin;
-  if (v.playsInline) newV.playsInline = true;
-  if (v.controlsList?.length) newV.controlsList = v.controlsList;
-  if (v.disablePictureInPicture) newV.disablePictureInPicture = true;
-  if (!v.paused && newV.isConnected) newV.play();
-  return newV;
-}

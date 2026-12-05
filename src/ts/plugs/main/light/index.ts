@@ -22,7 +22,7 @@ export class LightPlug extends BasePlug<LightConfig> {
     // ----------- Listeners
     this.ctlr.config.on("light.disabled", this.handleDisabled, { init: true, signal: this.signal });
     this.ctlr.config.on("light.preview", this.handlePreview, { signal: this.signal });
-    for (const k of ["controls", "stallControl"] as const) this.ctlr.config.on(`light.${k}`, this.syncControls, { init: k === "controls", signal: this.signal });
+    for (const k of ["controls", "stallControl"] as const) this.ctlr.config.on(`light.${k}`, this.syncControls, { init: k === "controls", dedupe: true, signal: this.signal });
     // ---- Media Listeners
     this.media.on("state.src", this.refresh, { signal: this.signal });
     // Post Wiring

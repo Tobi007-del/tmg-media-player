@@ -17,7 +17,7 @@ export function init(): void {
   observeMutation(document.documentElement, handleDOMMutation, { childList: true, subtree: true });
   window.addEventListener("resize", () => ((globalState.dimensions.window.width = window.innerWidth), (globalState.dimensions.window.height = window.innerHeight)));
   document.addEventListener("visibilitychange", () => (globalState.isVisible = document.visibilityState !== "hidden"));
-  for (const e of ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange", "msfullscreenchange"]) document.addEventListener(e, () => (globalState.inFullscreen = queryFullscreen()));
+  for (const ev of ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange", "msfullscreenchange"]) document.addEventListener(ev, () => (globalState.inFullscreen = queryFullscreen()));
   screen?.orientation?.addEventListener("change", ({ target }, t = target as ScreenOrientation) => ((globalState.screenOrientation.type = t.type), (globalState.screenOrientation.angle = t.angle)));
   setInterval(() => globalState.clock++, 1000);
 }

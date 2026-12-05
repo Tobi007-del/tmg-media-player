@@ -80,7 +80,7 @@ export class HTML5Tech extends BaseTech<HTMLMediaElement> {
     super.wireFeatures(); // Calls individual feature wires (volume, etc.) above
     // Status (Bulk wiring)
     observeMutation(this.el, this.handleMutation, { attributes: true, childList: true }, this.signal); // Reverse Bind: DOM <-> State
-    for (const e of ["progress", "suspend", "abort", "emptied", "stalled"]) this.el.addEventListener(e, this.handleLoadingStatus, this.evtOpts.EL);
+    for (const ev of ["progress", "suspend", "abort", "emptied", "stalled"]) this.el.addEventListener(ev, this.handleLoadingStatus, this.evtOpts.EL);
     this.el.addEventListener("loadedmetadata", this.handleLoadedMetadataStatus, this.evtOpts.EL);
     this.el.addEventListener("loadeddata", this.handleLoadedDataStatus, this.evtOpts.EL);
     this.el.addEventListener("canplay", this.handleCanPlayStatus, this.evtOpts.EL);
@@ -167,7 +167,7 @@ export class HTML5Tech extends BaseTech<HTMLMediaElement> {
   }
   // --- Status Tracks Wiring ---
   protected wireMediaTracks(type: TrackType, list = (this.el as any)[`${type.toLowerCase()}Tracks`]): void {
-    if (list) for (const e of ["addtrack", "removetrack"]) list.addEventListener(e, () => this.handleTracksStatus(type, list), this.evtOpts.EL);
+    if (list) for (const ev of ["addtrack", "removetrack"]) list.addEventListener(ev, () => this.handleTracksStatus(type, list), this.evtOpts.EL);
     list && this.handleTracksStatus(type, list, true);
   }
   protected wireTextTracks(): void {
@@ -187,7 +187,7 @@ export class HTML5Tech extends BaseTech<HTMLMediaElement> {
       this.textTrack !== track && this.textTrack?.removeEventListener("cuechange", this.handleActiveCuesChange, this.evtOpts.EL);
       (this.textTrack = track)?.addEventListener("cuechange", this.handleActiveCuesChange, this.evtOpts.EL), this.handleActiveCuesChange({ target: track });
     };
-    this.config.on("state.currentTextTrack", onChange, this.evtOpts.CONFIG), this.config.on("status.textTracks", onChange, this.evtOpts.CONFIG);
+    for (const p of ["state.currentTextTrack", "status.textTracks"] as const) this.config.on(p, onChange, { ...this.evtOpts.CONFIG, dedupe: true });
     if (this.isAlien) for (const evt of ["change"] as const) this.el.textTracks.addEventListener(evt, onChange, this.evtOpts.EL); // , "addtrack", "removetrack"
   }
   protected get alienTextTrack(): TextTrack | null {

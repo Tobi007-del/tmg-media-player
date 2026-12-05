@@ -21,7 +21,7 @@ export class AirPlayButton extends BaseComponent<AirPlayConfig, ComponentState, 
     // Ctlr Media Listeners
     this.media.on("state.airplay", this.syncARIA, { signal: this.signal });
     // ---- Config --------
-    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.airplay`, this.syncARIA, { init: p === "keys.shortcuts", signal: this.signal });
+    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.airplay`, this.syncARIA, { init: p === "keys.shortcuts", dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {

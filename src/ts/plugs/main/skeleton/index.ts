@@ -61,9 +61,8 @@ export class SkeletonPlug extends BasePlug<SkeletonConfig> {
     if (!rejectable && !value && this.config.exclusivePlay.value) for (const media of this.media.container.ownerDocument.querySelectorAll<HTMLMediaElement>(isStr(this.config.exclusivePlay.value) ? this.config.exclusivePlay.value : "video, audio")) media !== this.media.element && !media.paused && media.pause();
   }
 
-  protected handleLoadedMetadataStatus({ value }: REvent<CtlrMedia, "status.loadedMetadata">, src = this.media.element.currentSrc): void {
-    this.media.pseudoElement.crossOrigin = this.media.element.crossOrigin;
-    value && src && this.ctlr.isNativeTech ? (this.media.pseudoElement.src = src) : this.media.pseudoElement.removeAttribute("src");
+  protected handleLoadedMetadataStatus({ value }: REvent<CtlrMedia, "status.loadedMetadata">, el = this.media.element, src = el.currentSrc, pEl = this.media.pseudoElement): void {
+    (pEl.crossOrigin = el.crossOrigin), value && src && this.ctlr.isNativeTech ? (pEl.src = src) : (pEl.removeAttribute("src"), pEl.load());
   }
 
   public enterPseudoMode(): void {

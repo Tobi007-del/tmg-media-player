@@ -26,7 +26,7 @@ export class TimeButton extends BaseComponent<TimeConfig, ComponentState, HTMLBu
     // ---- Config --------
     this.ctlr.config.on("settings.time.mode", () => (this.syncUI(), this.syncARIA()), { init: true, signal: this.signal });
     this.ctlr.config.on("settings.time.format", () => (this.syncUI(), this.syncARIA()), { signal: this.signal });
-    for (const p of ["keys.shortcuts.timeMode", "voice.commands.timeMode", "keys.shortcuts.timeFormat", "voice.commands.timeFormat"] as const) this.ctlr.config.on(`settings.${p}`, this.syncARIA, { signal: this.signal });
+    for (const p of ["keys.shortcuts.timeMode", "voice.commands.timeMode", "keys.shortcuts.timeFormat", "voice.commands.timeFormat"] as const) this.ctlr.config.on(`settings.${p}`, this.syncARIA, { dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {

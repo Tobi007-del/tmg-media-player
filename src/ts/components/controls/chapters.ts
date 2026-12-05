@@ -23,8 +23,8 @@ export class ChaptersButton extends BaseComponent<ChapterConfig, ComponentState,
     // Event Listeners
     this.el.addEventListener("click", this.handleClick, { signal: this.signal });
     // Ctlr Media Listeners
-    this.media.on("state.currentChapter", this.syncUI, { init: this.ctlr.flags.wired, signal: this.signal });
-    this.media.on("settings.metadata.chapterInfo", this.syncUI, { signal: this.signal });
+    this.media.on("state.currentChapter", this.syncUI, { init: this.ctlr.flags.wired, dedupe: true, signal: this.signal });
+    this.media.on("settings.metadata.chapterInfo", this.syncUI, { dedupe: true, signal: this.signal });
     // Post Wiring
     this.syncARIA();
   }

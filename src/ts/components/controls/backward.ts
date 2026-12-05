@@ -20,7 +20,7 @@ export class BackwardButton extends BaseComponent<BackwardConfig, ComponentState
     this.media.on("status.loadedMetadata", this.syncUI, { signal: this.signal });
     // ---- Config --------
     this.ctlr.config.on("settings.time.skip", () => (this.syncUI(), this.syncARIA()), { init: true, signal: this.signal });
-    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.timeSkipBwd`, this.syncARIA, { init: p === "keys.shortcuts", signal: this.signal });
+    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.timeSkipBwd`, this.syncARIA, { init: p === "keys.shortcuts", dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {

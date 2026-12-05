@@ -54,8 +54,8 @@ export function createMenuRow(ctlr: Controller, item: SettingsMenuItem, opts: { 
     const ac = (li._ac = new AbortController()),
       sig = AbortSignal.any([ac.signal, signal]),
       syncUI = () => updateMenuRow(li, item, prefix);
-    if (item.mediaPaths) for (const path of item.mediaPaths) ctlr.media.on(path, syncUI, { signal: sig });
-    if (item.configPaths) for (const path of item.configPaths) ctlr.config.on(path, syncUI, { signal: sig });
+    if (item.mediaPaths) for (const path of item.mediaPaths) ctlr.media.on(path, syncUI, { dedupe: true, signal: sig });
+    if (item.configPaths) for (const path of item.configPaths) ctlr.config.on(path, syncUI, { dedupe: true, signal: sig });
     item.onWire?.(syncUI, sig);
   }
   return li;

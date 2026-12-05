@@ -1,6 +1,6 @@
 {
   "name": "tmg-media-player",
-  "version": "1.0.10",
+  "version": "1.0.12",
   "description": "A feature-rich, Web media player implementation for The Movie Garden initiative",
   "author": "Oketade Oluwatobiloba <tobioketade007@gmail.com>",
   "license": "SEE LICENSE IN LICENSE.md",

@@ -27,7 +27,7 @@ export class MainMenuPanel extends BaseMenuPanel<PanelMenuConfig> {
     // Plug Listeners
     this.ctlr.plug("settings.panel")?.state.on("moreOpen", ({ value }, lbl = this.moreBtn?.querySelector(".tmg-media-smenu-more-label")) => lbl && (lbl.textContent = value ? "Hide more" : "Show more"), { init: true, signal: this.signal });
     // Ctlr Config Listeners
-    this.ctlr.config.on("settings.panel.menu.showMore", ({ value }) => (this.moreDiv.style.display = this.moreBtn.style.display = value ? "" : "none"), { init: true, signal: this.signal });
+    this.ctlr.config.on("settings.panel.menu.showMore", ({ value }) => (this.moreDiv.style.display = this.moreBtn.style.display = (this.moreBtn.inert = !value) ? "none" : ""), { init: true, signal: this.signal });
   }
 
   public override enter(dir?: "forward" | "backward" | "none", restore = false): void {

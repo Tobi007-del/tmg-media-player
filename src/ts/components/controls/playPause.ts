@@ -20,9 +20,10 @@ export class PlayPauseButton extends BaseComponent<PlayPauseConfig, ComponentSta
     // Event Listeners
     this.el.addEventListener("click", this.handleClick, { signal: this.signal });
     // Ctlr Media Listeners
-    for (const p of ["state.paused", "status.ended"] as const) this.media.on(p, () => (this.syncUI(), this.syncARIA()), { init: p === "state.paused" && this.ctlr.flags.wired, signal: this.signal });
+    const sync = () => (this.syncUI(), this.syncARIA());
+    for (const p of ["state.paused", "status.ended"] as const) this.media.on(p, sync, { init: p === "state.paused" && this.ctlr.flags.wired, dedupe: true, signal: this.signal });
     // ---- Config --------
-    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.playPause`, this.syncARIA, { init: p === "keys.shortcuts", signal: this.signal });
+    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.playPause`, this.syncARIA, { init: p === "keys.shortcuts", dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {

@@ -83,7 +83,7 @@ export class SubMenuPanel extends BaseMenuPanel<SettingsMenuItem | undefined> {
           hidden = resolveVal(action.hidden, action);
         if (btn.textContent !== label) btn.textContent = label;
         if (disabled !== undefined) btn.disabled = !!disabled;
-        if (hidden !== undefined) btn.style.display = hidden ? "none" : "";
+        if (hidden !== undefined) btn.style.display = (btn.inert = !!hidden) ? "none" : "";
       });
     }
     if (this.config?.actions?.length) {
@@ -95,7 +95,7 @@ export class SubMenuPanel extends BaseMenuPanel<SettingsMenuItem | undefined> {
           hidden = resolveVal(action.hidden, action);
         if (btn.ariaLabel !== label) (btn.ariaLabel = btn.title = label), (!action.icon || !IconRegistry.get(action.icon, true)) && (btn.textContent = label);
         if (disabled !== undefined) btn.disabled = !!disabled;
-        if (hidden !== undefined) btn.style.display = hidden ? "none" : "";
+        if (hidden !== undefined) btn.style.display = (btn.inert = !!hidden) ? "none" : "";
       });
     }
     const tip = resolveVal(this.config?.tipHTML, this.config);

@@ -73,8 +73,8 @@ export class RangeInput<Config extends RangeInputConfig = RangeInputConfig, Stat
     this.config.on("tooltip", ({ value }) => this.el.toggleAttribute("tooltip", !!value), { init: true, signal: this.signal });
     this.config.on("readonly", ({ value }) => this.el.toggleAttribute("readonly", !!value), { init: true, signal: this.signal });
     this.config.on("disabled", ({ value }) => this.el.toggleAttribute("disabled", !!value), { init: true, signal: this.signal });
-    this.config.on("divs", ({ currentTarget: { value } }) => this.syncDivs(value), { init: true, signal: this.signal });
-    this.config.on("marks", ({ currentTarget: { value } }) => this.syncMarks(value), { init: true, signal: this.signal });
+    this.config.on("divs", ({ currentTarget: { value } }) => this.syncDivs(value), { init: true, dedupe: true, signal: this.signal });
+    this.config.on("marks", ({ currentTarget: { value } }) => this.syncMarks(value), { init: true, dedupe: true, signal: this.signal });
     // Post Wiring
     observeResize(this.el, () => this.ctlr.throttle(key, this.handleResize, 30, false, this.signal), this.signal);
   }

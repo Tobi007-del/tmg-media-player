@@ -85,7 +85,7 @@ export class AutoPlug extends BasePlug<AutoConfig> {
     nextTitle && initScrollAssist(nextTitle, { vertical: false });
     if (nVP && m.intent.sources?.length) addSources(m.intent.sources, nVP);
     if (nVP && m.status.duration) nVP.nextElementSibling!.textContent = this.ctlr.plug("settings.time")?.toTimeText(m.status.duration) || "";
-    else for (const e of ["loadedmetadata", "durationchange"] as const) nVP?.addEventListener(e, ({ target: p }) => ((p as HTMLElement).nextElementSibling!.textContent = this.ctlr.plug("settings.time")?.toTimeText((p as HTMLVideoElement).duration) || ""), { signal: this.signal });
+    else for (const ev of ["loadedmetadata", "durationchange"] as const) nVP?.addEventListener(ev, ({ target: p }) => ((p as HTMLElement).nextElementSibling!.textContent = this.ctlr.plug("settings.time")?.toTimeText((p as HTMLVideoElement).duration) || ""), { signal: this.signal });
     (nVP ? nVP.previousElementSibling : this.ctlr.queryDOM(".tmg-media-next-preview-wrapper>button"))?.addEventListener("click", () => (clup(true), this.ctlr.plug("playlist")?.next()), { capture: true, signal: this.signal });
     this.config.next.preview.tease = this.config.next.preview.tease; // force trigger
   }

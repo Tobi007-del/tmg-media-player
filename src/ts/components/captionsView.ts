@@ -54,7 +54,8 @@ export class CaptionsView extends BaseComponent<CaptionsViewConfig, ComponentSta
     this.config.isMain && this.media.on("state.secondaryTextTracks", this.syncBadge, { signal: this.signal });
     // ---- Config --------
     this.ctlr.config.on("settings.captions.window.position.lockToVideo", this.rerender, { signal: this.signal });
-    for (const p of STYLE_PATHS) !/color|opacity/.test(p) && this.ctlr.config.on(`settings.captions.${p}`, () => this.rerender(true), { signal: this.signal });
+    const rerender = () => this.rerender(true);
+    for (const p of STYLE_PATHS) !/color|opacity/.test(p) && this.ctlr.config.on(`settings.captions.${p}`, rerender, { dedupe: true, signal: this.signal });
     // Post Wiring
     observeResize(this.el, () => this.syncStyles(), this.signal);
   }

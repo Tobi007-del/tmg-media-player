@@ -23,8 +23,8 @@ export abstract class BaseWidget<T = unknown, I extends BaseMenuItem<any> = Sett
   }
 
   protected override onSetup(): void {
-    if (this.config.mediaPaths) for (const path of this.config.mediaPaths) this.media.on(path, this.sync, { signal: this.signal });
-    if (this.config.configPaths) for (const path of this.config.configPaths) this.ctlr.config.on(path, this.sync, { signal: this.signal });
+    if (this.config.mediaPaths) for (const path of this.config.mediaPaths) this.media.on(path, this.sync, { dedupe: true, signal: this.signal });
+    if (this.config.configPaths) for (const path of this.config.configPaths) this.ctlr.config.on(path, this.sync, { dedupe: true, signal: this.signal });
     this.config.onWire?.(this.sync, this.signal);
   }
 

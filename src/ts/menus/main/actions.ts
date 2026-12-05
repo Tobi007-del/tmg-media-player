@@ -331,7 +331,7 @@ export const getActionsMenu = (ctlr: Controller): SettingsMenuItem => {
             if (sig !== lastSig) (lastSig = sig), rebuildActionItems();
             syncUI(), ctlr.plug("settings.panel")?.menu?.syncUI("actions");
           };
-          ctlr.config.on("actions" as any, watcher, { signal, init: true }), ctlr.config.on("devMode" as any, watcher, { signal });
+          ctlr.config.on("actions" as any, watcher, { init: true, dedupe: true, signal }), ctlr.config.on("devMode" as any, watcher, { dedupe: true, signal });
         },
         actions: [{ id: "add", label: "Add", icon: "add", onClick: () => ctlr.plug("settings.panel")?.menu?.goTo("actions-add") }],
         items: actionItems,

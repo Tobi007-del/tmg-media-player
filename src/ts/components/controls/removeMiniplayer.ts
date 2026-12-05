@@ -19,12 +19,12 @@ export class RemoveMiniplayerButton extends BaseComponent<RemoveMiniplayerConfig
 
   public override wire(): void {
     // Features Gating
-    this.media.on("features.miniplayer", this.gate, { init: true, signal: this.signal });
-    this.media.on("state.miniplayer", this.gate, { signal: this.signal });
+    this.media.on("features.miniplayer", this.gate, { init: true, dedupe: true, signal: this.signal });
+    this.media.on("state.miniplayer", this.gate, { dedupe: true, signal: this.signal });
     // Event Listeners
     this.el.addEventListener("click", this.handleClick, { signal: this.signal });
     // ---- Config --------
-    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.escape`, this.syncARIA, { init: p === "keys.shortcuts", signal: this.signal });
+    for (const p of ["keys.shortcuts", "voice.commands"] as const) this.ctlr.config.on(`settings.${p}.escape`, this.syncARIA, { init: p === "keys.shortcuts", dedupe: true, signal: this.signal });
   }
 
   protected handleClick(): void {
