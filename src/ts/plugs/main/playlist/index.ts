@@ -87,9 +87,13 @@ export class PlaylistPlug extends BasePlug<PlaylistConfig, PlaylistState> {
     transaction(() => (this.config.content = order === "desc" ? sorted.reverse() : sorted), "Playlist sort");
   }
   public shuffle(list = this.config.content): void {
-    if (!list) return;
+    if (!list || list.length < 2) return;
     const shuffled = [...list];
-    for (let i = shuffled.length - 1, j = Math.floor(Math.random() * (i + 1)); i > 0; i--) [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    if (shuffled.every((item, i) => item === list[i])) [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
     transaction(() => (this.config.content = shuffled), "Playlist shuffle");
   }
   public move(from: number, to: number, list = this.config.content): void {

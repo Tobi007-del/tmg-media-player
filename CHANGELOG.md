@@ -1,5 +1,13 @@
 # tmg-media-player
 
+## 1.0.13
+
+### Patch Changes
+
+- Blacklisted `settings.persist.adapter` from persisted config by default so restoring a saved session never overwrites a custom storage adapter or clears saved state
+- Fixed keyboard, slider, and gesture interactions leaving undo/history transactions open after window blur, listener teardown, or single wheel ticks
+- Fixed playlist shuffle reusing a single random index and ensured shuffling always changes the order on playlists with 2 or more items
+
 ## 1.0.12
 
 ### Patch Changes

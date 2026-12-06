@@ -195,7 +195,7 @@ export class CaptionsView extends BaseComponent<CaptionsViewConfig, ComponentSta
 
   protected tx: Transaction | null = null;
   protected useTx(bool = false): void {
-    this.config.isMain && (bool ? (this.tx = startTx("Captions drag")) : this.tx && this.ctlr.config.stall(() => (endTx(this.tx!), (this.tx = null))));
+    if (this.config.isMain) bool ? (this.tx ??= startTx("Captions drag")) : this.tx && this.ctlr.config.stall(() => this.tx && (endTx(this.tx), (this.tx = null)));
   }
 
   protected override onDestroy(): void {

@@ -186,7 +186,7 @@ export class ModesMiniplayerPin extends BasePin<ModesPlug, ModesMiniplayerConfig
 
   protected tx: Transaction | null = null;
   protected useTx(bool = false, key = "move"): void {
-    bool ? (this.tx = startTx(`Miniplayer ${key}`)) : this.tx && this.ctlr.config.stall(() => (endTx(this.tx!), (this.tx = null)));
+    bool ? (this.tx ??= startTx(`Miniplayer ${key}`)) : this.tx && this.ctlr.config.stall(() => this.tx && (endTx(this.tx), (this.tx = null)));
   }
 
   protected override onDestroy(): void {

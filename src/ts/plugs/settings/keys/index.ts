@@ -36,6 +36,10 @@ export class KeysPlug extends BasePlug<KeysConfig> {
       this.config.showOverlay && this.ctlr.plug("settings.overlay")?.show(), this.ctlr.perform(this.getHook("keyup", action), e, this.getMod(e));
       if (this.playKeySeq === 1 && /^( |playPause)$/.test(action)) e.stopImmediatePropagation(), this.handlePlayPause();
     }
+    this.onKeyUp();
+  }
+  protected onKeyUp(): void {
+    this.useTx(); // incase I'm alone
     if (this.playKeySeq > 0) {
       const fastPlug = this.ctlr.plug("settings.fastPlay");
       if (this.playKeySeq > 1 && fastPlug?.state.active && !fastPlug.state.ptrActive) fastPlug.slowDown();
@@ -59,9 +63,9 @@ export class KeysPlug extends BasePlug<KeysConfig> {
   }
 
   public setListeners(action: "add" | "remove" = "add", windows = this.getWindows()): void {
-    for (const w of windows) w.removeEventListener("keydown", this.handleKeyDown), w.removeEventListener("keyup", this.handleKeyUp);
-    if (action === "remove" || !this.shouldListen()) return;
-    for (const w of windows) w.addEventListener("keydown", this.handleKeyDown, { signal: this.signal }), w.addEventListener("keyup", this.handleKeyUp, { signal: this.signal });
+    for (const w of windows) w.removeEventListener("keydown", this.handleKeyDown), w.removeEventListener("keyup", this.handleKeyUp), w.removeEventListener("blur", this.onKeyUp);
+    if (action === "remove" || !this.shouldListen()) return this.onKeyUp();
+    for (const w of windows) w.addEventListener("keydown", this.handleKeyDown, { signal: this.signal }), w.addEventListener("keyup", this.handleKeyUp, { signal: this.signal }), w.addEventListener("blur", this.onKeyUp, { signal: this.signal });
   }
   public syncListeners(): void {
     this.setListeners(this.shouldListen() ? "add" : "remove");
@@ -86,7 +90,7 @@ export class KeysPlug extends BasePlug<KeysConfig> {
 
   protected tx: Transaction | null = null;
   protected useTx(bool = false): void {
-    bool ? (this.tx = startTx("Key down gesture")) : this.tx && (endTx(this.tx!), (this.tx = null));
+    bool ? (this.tx ??= startTx("Key down gesture")) : this.tx && (endTx(this.tx), (this.tx = null));
   }
 }
 

@@ -24,6 +24,7 @@ export class YouTubeTech extends BaseTech<HTMLIFrameElement> {
   public hostHTML = `<iframe class="tmg-foreign-host tmg-youtube-host" credentialless="true" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share;"></iframe>`;
   public maxAttempts = 2;
   public intervalId = -1;
+  public seekPollId = -1;
   constructor(ctlr: Controller, features?: MediaFeatures) {
     // prettier-ignore
     super(ctlr, {
@@ -155,11 +156,12 @@ export class YouTubeTech extends BaseTech<HTMLIFrameElement> {
   protected handleCurrentTimeIntent(e: REvent<CtlrMedia, "intent.currentTime">): void {
     if (e.resolved) return;
     this.ctlr.when("loadedMetadata", e, (min = getMediaMin(this.config), max = getMediaMax(this.config), val = clamp(min, e.value, max), finite = Number.isFinite(val), prev = this.config.state.currentTime) => {
-      this.config.status.seeking = true;
       if (e.value < min || e.value > max || !finite) e.reject(this.name); // Out of bounds
       if (!finite) return;
-      this.host!.seekTo(val, true), this.config.state.paused && this.host!.pauseVideo(); // #PAMPERING: observed quirk
-      const check = setInterval(() => (!this.config.state.paused || this.config.state.currentTime !== prev) && (clearInterval(check), this.syncCurrentStats(), (this.config.status.seeking = false)), this.config.settings.timeShiftPoll, this.signal); // YT has no "seeked" event, so we poll for the time shift
+      clearInterval(this.seekPollId), this.host!.seekTo(val, true), this.config.state.paused && this.host!.pauseVideo(); // #PAMPERING: observed quirk
+      if (Math.abs(val - prev) < 0.01) return this.syncCurrentStats();
+      this.config.status.seeking = true;
+      this.seekPollId = setInterval(() => (!this.config.state.paused || this.config.state.currentTime !== prev) && (clearInterval(this.seekPollId), this.syncCurrentStats(), (this.config.status.seeking = false)), this.config.settings.timeShiftPoll, this.signal); // YT has no "seeked" event, so we poll for the time shift
     });
     e.resolve(this.name);
   }

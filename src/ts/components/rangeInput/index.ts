@@ -50,6 +50,7 @@ export class RangeInput<Config extends RangeInputConfig = RangeInputConfig, Stat
     // Event Listeners
     this.el.addEventListener("pointerdown", this.handlePointerDown, { signal: this.signal });
     this.el.addEventListener("keydown", this.handleKeyDown, { signal: this.signal });
+    this.el.addEventListener("blur", () => this.tx && this.useTx(), { signal: this.signal });
     this.media.container.addEventListener("keyup", () => this.tx && this.useTx(), { signal: this.signal });
     this.el.addEventListener("wheel", this.handleWheel, { passive: false, signal: this.signal });
     this.el.addEventListener("mouseover", () => (this.rect = this.el.getBoundingClientRect()), { signal: this.signal });
@@ -151,7 +152,7 @@ export class RangeInput<Config extends RangeInputConfig = RangeInputConfig, Stat
   protected handleWheel(e: WheelEvent): void {
     if (this.config.wheel.disabled) return;
     e.preventDefault(), e.stopPropagation();
-    !this.tx ? this.useTx(true) : this.ctlr.debounce(`${this.config.label}WheelTx`, this.useTx, 350, false, this.signal);
+    !this.tx && this.useTx(true), this.ctlr.debounce(`${this.config.label}WheelTx`, this.useTx, 350, false, this.signal);
     const dimension = this.isVertical ? getWindow(this.el).innerHeight : getWindow(this.el).innerWidth,
       pos = clamp(0, Math.abs(-e.deltaY), dimension * this.config.wheel.axisRatio) / (dimension * this.config.wheel.axisRatio);
     this.scrub(this.config.value + (-e.deltaY >= 0 ? pos : -pos) * (this.config.max - this.config.min));
@@ -240,7 +241,7 @@ export class RangeInput<Config extends RangeInputConfig = RangeInputConfig, Stat
 
   protected tx: Transaction | null = null;
   protected useTx(bool = false): void {
-    bool ? (this.tx = startTx(`${this.config.label} ${this.marksActive ? "seek" : "scrub"}`)) : this.tx && this.config.stall(() => (endTx(this.tx!), (this.tx = null)));
+    bool ? (this.tx ??= startTx(`${this.config.label} ${this.marksActive ? "seek" : "scrub"}`)) : this.tx && this.config.stall(() => this.tx && (endTx(this.tx), (this.tx = null)));
   }
 }
 
