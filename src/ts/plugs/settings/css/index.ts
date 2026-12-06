@@ -36,7 +36,7 @@ export class CSSPlug extends BasePlug<CssConfig> {
     if (!keys.some((k) => this.settings.css.syncWithMedia[k])) return;
     const handle = async () => {
       const color = await this.ctlr.plug("settings.frame")?.getMainColor();
-      for (const k of keys) if (this.settings.css.syncWithMedia[k]) this.settings.css[k] = String(color ?? this.build[k]);
+      for (const k of keys) if (this.settings.css.syncWithMedia[k]) this.settings.css[k] = color ?? this.build[k] ?? "";
     };
     this.ctlr.when(this.media.features.frameCapture ? "loadedData" : "loadedMetadata", e, handle, this.signal);
   }

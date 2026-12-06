@@ -228,7 +228,7 @@ export class VoicePlug extends BasePlug<VoiceConfig, VoiceState> {
     }
     const paths = this.ctlr.getLogicPaths(this.state.ctx),
       inputHtml = `<input name="voice_path" type="text" class="tmg-media-voice-input" placeholder="...text"/>`;
-    paths.length && this.view?.(`${crumbHtml}<div class="tmg-media-voice-content"><small style="font-weight: 500;">Try ${this.config.muted ? (IS_MOBILE ? "tapping" : "clicking") : "saying"} any of these:</small><br>${inputHtml} <span style='opacity: 0.4;'><small>•</small></span> ${paths.map((p) => this.linked(uncam(p.split(".").pop()!))).join(" <span style='opacity: 0.4;'><small>•</small></span> ")}</div>`, this.getHelperOptions(actions));
+    this.view?.(`${crumbHtml}<div class="tmg-media-voice-content"><small style="font-weight: 500;">${paths.length ? `Try ${this.config.muted ? (IS_MOBILE ? "tapping" : "clicking") : "saying"} any of these:` : `No path listed, ${this.config.muted ? "type" : "say"} a path or go back:`}</small><br>${inputHtml}${paths.length ? ` <span style='opacity: 0.4;'><small>•</small></span> ${paths.map((p) => this.linked(uncam(p.split(".").pop()!))).join(" <span style='opacity: 0.4;'><small>•</small></span> ")}` : ""}</div>`, this.getHelperOptions(actions));
   }
 
   public previous(): void {

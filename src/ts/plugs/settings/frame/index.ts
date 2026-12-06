@@ -35,13 +35,11 @@ export class FramePlug extends BasePlug<FrameConfig> {
     const isImg = source instanceof HTMLImageElement;
     if (!isImg && !this.media.features.frameCapture) return raw ? { canvas: this.exportCanvas, context: (this.exportCtx.clearRect(0, 0, this.exportCanvas.width, this.exportCanvas.height), this.exportCtx) } : { blob: null, url: "" };
     if (!isImg && source !== this.media.element) {
-      if (this.ctlr.state.frameReadyPromise) await this.ctlr.state.frameReadyPromise; // wait for it to get set by last getter 5 lines below
-      const seeking = Math.abs(source.currentTime - (time = Math.max(time, 0.01))) >= 0.01 || source.seeking;
-      if (seeking || source.readyState < 2) {
-        this.ctlr.state.frameReadyPromise ??= new Promise<null>((res, _, cb = () => (clearTimeout(t), res(null)), t?: any) => ([seeking ? "seeked" : "loadeddata", "error"].forEach((ev) => source.addEventListener(ev, cb, { once: true, signal: this.signal })), (t = setTimeout(cb, 15000, this.signal)))); // me sef no small, been burned
-        source.currentTime = time; // small epsilon tolerance for video time comparison - 0.01(10ms)
-      }
-      this.ctlr.state.frameReadyPromise = await this.ctlr.state.frameReadyPromise;
+      while (this.ctlr.state.frameReadyPromise) await this.ctlr.state.frameReadyPromise; // wait for it to get set by last getter
+      const wait = (ev = "seeked") => (this.ctlr.state.frameReadyPromise = new Promise<null>((res, _, cb = () => (clearTimeout(t), res(null)), t?: any) => ([ev, "error"].forEach((e) => source.addEventListener(e, cb, { once: true, signal: this.signal })), (t = setTimeout(cb, 10000, this.signal))))); // me sef no small, been burned
+      if (source.readyState < 1) this.ctlr.state.frameReadyPromise = await wait("loadedmetadata");
+      const seeking = source.readyState && (Math.abs(source.currentTime - (time = Math.max(time, 0.01))) >= 0.01 || source.seeking || source.readyState < 2);
+      if (seeking) wait(), (source.currentTime = time), (this.ctlr.state.frameReadyPromise = await this.ctlr.state.frameReadyPromise); // small epsilon tolerance for video time comparison - 0.01(10ms)
     }
     if (!isImg) (this.exportCanvas.width = source.videoWidth || min), (this.exportCanvas.height = source.videoHeight || min);
     else (this.exportCanvas.width = source.naturalWidth || min), (this.exportCanvas.height = source.naturalHeight || min);

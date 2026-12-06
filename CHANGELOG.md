@@ -1,5 +1,12 @@
 # tmg-media-player
 
+## 1.0.14
+
+### Patch Changes
+
+- Fixed poster auto-capture and main color extraction stalling when seeking before the preview video has loaded data, and prevented `syncWithMedia` from writing `"undefined"` to CSS variables when no color is detected
+- Fixed voice path router leaving stale links on screen after navigating into an empty object branch
+
 ## 1.0.13
 
 ### Patch Changes
